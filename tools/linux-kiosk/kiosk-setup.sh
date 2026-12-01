@@ -242,6 +242,10 @@ EOF
 install -m 755 /dev/stdin /usr/local/bin/smartview-kalibrieren <<'EOF'
 #!/bin/bash
 # shows the calibration page on the kiosk screen: touch matrix back to "as reported", Chromium restarts with the page
+if [ "$(id -u)" != 0 ]; then
+    echo "Bitte als root ausführen: zuerst  su -  dann  smartview-kalibrieren"
+    exit 1
+fi
 . /etc/smartview-kiosk.conf
 user=kiosk
 [ -f /usr/local/bin/smartview-kiosk.user ] && user="$(cat /usr/local/bin/smartview-kiosk.user)"

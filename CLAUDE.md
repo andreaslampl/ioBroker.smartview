@@ -826,6 +826,8 @@ switches/buttons on them.
   file:///usr/local/share/smartview-kiosk/kalibrieren.html once (5 red crosses at 10/90 % + centre, least squares fit of the
   affine map raw -> target per axis, shows the TOUCH_MATRIX line, blue check dots with the new matrix, "Nochmal"). Kiosk user name
   in /usr/local/bin/smartview-kiosk.user. Checked in Playwright with simulated scale+shift and mirror (exact results); not on the LattePanda.
+- 0.83.4 field: owner ran smartview-kalibrieren as the normal user (install -o / pkill not permitted, the flag file stayed owned by
+  that user - the kiosk could not delete it) -> root check at the start; told the owner to rm the flag as root.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

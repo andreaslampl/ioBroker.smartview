@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.83.3",
+    "version": "0.83.4",
     "news": {
+      "0.83.4": {
+        "en": "Linux kiosk script: smartview-kalibrieren says when it is not run as root",
+        "de": "Linux-Kiosk-Skript: smartview-kalibrieren meldet, wenn es nicht als root läuft"
+      },
       "0.83.3": {
         "en": "Linux kiosk script: touch calibration tool (smartview-kalibrieren: five crosses, computes TOUCH_MATRIX)",
         "de": "Linux-Kiosk-Skript: Touch-Kalibrierung (smartview-kalibrieren: fünf Kreuze antippen, berechnet TOUCH_MATRIX)"
