@@ -172,6 +172,89 @@ while true; do
 done
 EOF
 
+echo "== Touch-Kalibrierung (Befehl smartview-kalibrieren) =="
+install -d /usr/local/share/smartview-kiosk
+cat >/usr/local/share/smartview-kiosk/kalibrieren.html <<'EOF'
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Touch kalibrieren</title>
+<style>
+html,body{margin:0;height:100%;background:#111;color:#eee;font:20px system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#t{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none}
+#t:before,#t:after{content:"";position:absolute;background:#ff5050}
+#t:before{left:29px;top:0;width:2px;height:60px}#t:after{top:29px;left:0;height:2px;width:60px}
+#msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;max-width:90%}
+#res{font:bold 26px monospace;color:#7fd37f;margin:16px 0;user-select:text}
+.dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#4aa3ff;pointer-events:none}
+button{font-size:22px;padding:12px 24px;margin:8px;border-radius:10px;border:0;background:#2f81f7;color:#fff}
+</style></head><body>
+<div id="t"></div><div id="msg"></div>
+<script>
+// targets in fractions of the screen; the touch reports raw positions (calibration matrix = identity while calibrating)
+var T = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9], [0.5, 0.5]];
+var got = [], M = null, i = 0;
+var t = document.getElementById('t'), msg = document.getElementById('msg');
+function show() {
+  if (i < T.length) {
+    t.style.display = '';
+    t.style.left = T[i][0] * 100 + '%';
+    t.style.top = T[i][1] * 100 + '%';
+    msg.innerHTML = 'Touch kalibrieren<br><small>Tippe genau auf die Mitte des roten Kreuzes (' + (i + 1) + ' von ' + T.length + ')</small>';
+  }
+}
+// least squares for x = a*u + b*v + c (3 unknowns), solved with Cramer's rule
+function fit(k) {
+  var S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], r = [0, 0, 0];
+  got.forEach(function (g, n) {
+    var row = [g[0], g[1], 1];
+    for (var p = 0; p < 3; p++) { for (var q = 0; q < 3; q++) S[p][q] += row[p] * row[q]; r[p] += row[p] * T[n][k]; }
+  });
+  function det(A) { return A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]); }
+  var D = det(S), out = [];
+  for (var c = 0; c < 3; c++) { var A = S.map(function (row, n) { return row.map(function (v, m) { return m === c ? r[n] : v; }); }); out.push(det(A) / D); }
+  return out;
+}
+function done() {
+  t.style.display = 'none';
+  var x = fit(0), y = fit(1);
+  M = x.concat(y).map(function (v) { return Math.round(v * 10000) / 10000; });
+  var line = "TOUCH_MATRIX='" + M.join(' ') + " 0 0 1'";
+  msg.innerHTML = 'Fertig. Diese Zeile in /etc/smartview-kiosk.conf eintragen, dann reboot:<div id="res">' + line + '</div>' +
+    '<small>Zum Prüfen jetzt irgendwo tippen: der blaue Punkt zeigt, wo der Touch mit den neuen Werten landet.</small><br>' +
+    '<button id="again">Nochmal</button>';
+  document.getElementById('again').onclick = function (e) { e.stopPropagation(); got = []; M = null; i = 0; clearDots(); show(); };
+  window.calibration = line;
+}
+function clearDots() { [].slice.call(document.querySelectorAll('.dot')).forEach(function (d) { d.remove(); }); }
+document.addEventListener('pointerdown', function (e) {
+  if (e.target.tagName === 'BUTTON') return;
+  var u = e.clientX / innerWidth, v = e.clientY / innerHeight;
+  if (M) {
+    var d = document.createElement('div'); d.className = 'dot';
+    d.style.left = (M[0] * u + M[1] * v + M[2]) * 100 + '%'; d.style.top = (M[3] * u + M[4] * v + M[5]) * 100 + '%';
+    document.body.appendChild(d); return;
+  }
+  got.push([u, v]); i++;
+  if (i < T.length) show(); else done();
+});
+show();
+</script></body></html>
+EOF
+install -m 755 /dev/stdin /usr/local/bin/smartview-kalibrieren <<'EOF'
+#!/bin/bash
+# shows the calibration page on the kiosk screen: touch matrix back to "as reported", Chromium restarts with the page
+. /etc/smartview-kiosk.conf
+user=kiosk
+[ -f /usr/local/bin/smartview-kiosk.user ] && user="$(cat /usr/local/bin/smartview-kiosk.user)"
+for id in $(runuser -u "$user" -- env DISPLAY=:0 xinput list --id-only 2>/dev/null); do
+    runuser -u "$user" -- env DISPLAY=:0 xinput list-props "$id" 2>/dev/null | grep -q 'libinput Calibration Matrix' || continue
+    runuser -u "$user" -- env DISPLAY=:0 xinput set-prop "$id" 'libinput Calibration Matrix' 1 0 0 0 1 0 0 0 1
+done
+install -o "$user" -m 644 /dev/null /tmp/smartview-kalibrieren
+pkill -u "$user" -f -- '--kiosk' || true
+echo "Am Display erscheinen jetzt rote Kreuze. Danach die angezeigte TOUCH_MATRIX-Zeile in /etc/smartview-kiosk.conf eintragen und reboot."
+EOF
+echo "$KIOSK_USER" >/usr/local/bin/smartview-kiosk.user
+
 echo "== Kiosk-Start =="
 install -m 755 /dev/stdin /usr/local/bin/smartview-kiosk <<'EOF'
 #!/bin/bash
@@ -229,6 +312,12 @@ case "$SV_URL" in
 esac
 prefs="$HOME/.config/${PROFILE:-chromium}/Default/Preferences"
 while true; do
+    # smartview-kalibrieren: show the touch calibration page once instead of SmartView
+    page="$SV_URL"
+    if [ -f /tmp/smartview-kalibrieren ]; then
+        rm -f /tmp/smartview-kalibrieren
+        page="file:///usr/local/share/smartview-kiosk/kalibrieren.html"
+    fi
     # no "restore pages?" bubble after a power cut
     [ -f "$prefs" ] && sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]*"/"exit_type":"Normal"/' "$prefs"
     "${BROWSER:-chromium}" --kiosk --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
@@ -236,7 +325,7 @@ while true; do
         --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream \
         --overscroll-history-navigation=0 --disable-pinch --check-for-update-interval=31536000 \
         --renderer-process-limit=2 --disk-cache-size=52428800 --lang=de-AT \
-        "${extra[@]}" "$SV_URL"
+        "${extra[@]}" "$page"
     sleep 2
 done
 EOF

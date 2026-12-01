@@ -118,8 +118,9 @@ reboot
 - **SmartView erscheint nicht, nur Startmeldungen (z. B. LattePanda):** Chrome läuft auf einem anderen Bildschirmausgang. Das
   Skript nimmt einen HDMI-/DisplayPort-Bildschirm zuerst und schaltet die anderen ab; fest vorgeben mit `SCREEN_OUTPUT='HDMI-2'`
   (Namen: `runuser -u kiosk -- env DISPLAY=:0 xrandr`) in `/etc/smartview-kiosk.conf`, dann `reboot`.
-- **Touch trifft daneben:** Das Skript ordnet den Touch dem gewählten Bildschirm zu. Für eine Kalibrierung in
-  `/etc/smartview-kiosk.conf` `TOUCH_MATRIX='a b c d e f 0 0 1'` eintragen (Werte nach Messung), dann `reboot`.
+- **Touch trifft daneben:** als root `smartview-kalibrieren` ausführen. Am Display erscheinen nacheinander fünf rote Kreuze,
+  jeweils genau in die Mitte tippen. Danach steht dort eine Zeile wie `TOUCH_MATRIX='1.02 0 -0.01 0 0.98 0.02 0 0 1'` (blauer Punkt
+  zum Prüfen, „Nochmal“ zum Wiederholen). Die Zeile ans Ende von `/etc/smartview-kiosk.conf` anhängen, dann `reboot`.
 - **Symbole wie ⏰ fehlen / Uhrzeiten mit AM/PM:** Skript aktualisieren (siehe oben) – es installiert die Emoji-Schrift und stellt
   Chromium auf Deutsch (24-Stunden-Zeit).
 - **Touch reagiert nicht:** meist ein USB-Touch, der ohne Treiber geht; sonst Ausgabe von `lsusb` schicken.

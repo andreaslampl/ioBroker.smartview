@@ -820,6 +820,12 @@ switches/buttons on them.
   package xinput, `touch_setup()` in smartview-kiosk (every device with 'libinput Calibration Matrix' -> `xinput map-to-output` to
   the chosen output, optional conf `TOUCH_MATRIX` 9 numbers, kept on re-run; again after 10 s for late USB touch). bash -n +
   shellcheck; not yet on the LattePanda.
+- 0.83.3 field: owner's video - the eGalax EXC7200 (capacitive, both matrices identity, only HDMI-2 1366x768 active) still hit
+  elsewhere, direction not recognisable -> `smartview-kalibrieren` (root): resets 'libinput Calibration Matrix' to identity on all
+  touch devices, flag /tmp/smartview-kalibrieren (owned by the kiosk user) + pkill Chromium; the kiosk loop then opens
+  file:///usr/local/share/smartview-kiosk/kalibrieren.html once (5 red crosses at 10/90 % + centre, least squares fit of the
+  affine map raw -> target per axis, shows the TOUCH_MATRIX line, blue check dots with the new matrix, "Nochmal"). Kiosk user name
+  in /usr/local/bin/smartview-kiosk.user. Checked in Playwright with simulated scale+shift and mirror (exact results); not on the LattePanda.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

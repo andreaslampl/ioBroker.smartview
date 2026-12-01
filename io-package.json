@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.83.2",
+    "version": "0.83.3",
     "news": {
+      "0.83.3": {
+        "en": "Linux kiosk script: touch calibration tool (smartview-kalibrieren: five crosses, computes TOUCH_MATRIX)",
+        "de": "Linux-Kiosk-Skript: Touch-Kalibrierung (smartview-kalibrieren: fünf Kreuze antippen, berechnet TOUCH_MATRIX)"
+      },
       "0.83.2": {
         "en": "Linux kiosk script: touch screens mapped to the chosen screen, optional touch calibration (TOUCH_MATRIX)",
         "de": "Linux-Kiosk-Skript: Touch wird dem gewählten Bildschirm zugeordnet, Touch-Kalibrierung möglich (TOUCH_MATRIX)"
