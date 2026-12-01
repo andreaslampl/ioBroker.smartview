@@ -810,6 +810,11 @@ switches/buttons on them.
   (others cleared when the room changes, fillRadio refills) + roomLabel, rest = `rooms` (old entries' fields kept). Editor
   `radioManual()` moves the hand fields (station .. Weitere Räume help) into `.radiomanual`, hidden while an instance is chosen.
   Adapter test + Playwright (sv/radio-inst.js: new tile -> instance preselected, manual fields hidden, save -> 2 rooms).
+- 0.83.1 field (owner's LattePanda V1, Debian 13 kiosk for testing, later a colleague's): only boot messages visible although X +
+  Chromium ran - xrandr showed DSI-1 1024x600 connected primary (+ HDMI-2 connected, desktop 2390x768), the window went to 0,0 =
+  DSI. Goodix touch (i2c GDIX1001) probe failed -121 at boot. smartview-kiosk now picks one output: conf `SCREEN_OUTPUT` (kept on
+  re-run), else the first connected HDMI/DP/DVI/VGA, else the first one; others `--off`, chosen `--auto --primary --pos 0x0`, window
+  size from that output's current mode. Checked with a fake xrandr (bash), shellcheck; not yet on the LattePanda.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

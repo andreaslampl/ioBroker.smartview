@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.83.0",
+    "version": "0.83.1",
     "news": {
+      "0.83.1": {
+        "en": "Linux kiosk script: one screen only - an external HDMI/DP screen first (some boards report an empty DSI panel), SCREEN_OUTPUT setting",
+        "de": "Linux-Kiosk-Skript: nur ein Bildschirm – ein HDMI-/DP-Bildschirm zuerst (manche Boards melden ein leeres DSI-Panel), Einstellung SCREEN_OUTPUT"
+      },
       "0.83.0": {
         "en": "Radio tile: choose the sonos-radio instance - all its rooms (Sonos and WiiM) are filled in when saving",
         "de": "Webradio-Kachel: sonos-radio-Instanz wählen – alle Räume (Sonos und WiiM) kommen beim Übernehmen von selbst"

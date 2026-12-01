@@ -18,6 +18,7 @@ HOSTS_IP="${HOSTS_IP:-}"        # LAN IP of the ioBroker for that name
 SCREEN_OFF_MIN="${SCREEN_OFF_MIN:-0}"   # monitor off after this many minutes without touching (0 = never)
 WAKE_DURING_DND="${WAKE_DURING_DND:-1}" # 1 = wake the monitor also during "Nicht stören"
 SPK_VOL="${SPK_VOL:-1.0}"       # speaker volume at start (0.0-1.5)
+SCREEN_OUTPUT="${SCREEN_OUTPUT:-}"  # screen output (e.g. HDMI-2, see xrandr); empty = external screen first, else the first one
 MIC_VOL="${MIC_VOL:-0.8}"       # microphone volume at start (0.0-1.0)
 MIC_BOOST="${MIC_BOOST:-1}"     # ALSA "Mic Boost" step (0-3, each +10 dB; empty = leave as it is) - 3 rauscht stark
 KIOSK_USER=kiosk
@@ -30,7 +31,7 @@ fi
 # run again: keep the answers of the last run (/etc/smartview-kiosk.conf)
 if [ -f /etc/smartview-kiosk.conf ]; then
     # shellcheck disable=SC1091
-    eval "$(grep -E '^(SV_URL|SV_LOCAL|SV_KEY|SCREEN_OFF_MIN|WAKE_DURING_DND|HOSTS_NAME|HOSTS_IP|SPK_VOL|MIC_VOL|MIC_BOOST)=' /etc/smartview-kiosk.conf | sed 's/^/OLD_/')"
+    eval "$(grep -E '^(SV_URL|SV_LOCAL|SV_KEY|SCREEN_OFF_MIN|WAKE_DURING_DND|HOSTS_NAME|HOSTS_IP|SPK_VOL|MIC_VOL|MIC_BOOST|SCREEN_OUTPUT)=' /etc/smartview-kiosk.conf | sed 's/^/OLD_/')"
     SV_URL="${SV_URL:-${OLD_SV_URL:-}}"
     SV_LOCAL="${SV_LOCAL:-${OLD_SV_LOCAL:-}}"
     SV_KEY="${SV_KEY:-${OLD_SV_KEY:-}}"
@@ -41,6 +42,7 @@ if [ -f /etc/smartview-kiosk.conf ]; then
     SPK_VOL="${OLD_SPK_VOL:-$SPK_VOL}"
     MIC_VOL="${OLD_MIC_VOL:-$MIC_VOL}"
     [ -n "${OLD_MIC_BOOST+x}" ] && MIC_BOOST="$OLD_MIC_BOOST"
+    SCREEN_OUTPUT="${SCREEN_OUTPUT:-${OLD_SCREEN_OUTPUT:-}}"
     KEEP_KEY=1
     echo "Vorhandene Einstellungen werden übernommen (ändern: nano /etc/smartview-kiosk.conf)."
 fi
@@ -133,6 +135,9 @@ HOSTS_IP='$HOSTS_IP'
 SPK_VOL='$SPK_VOL'
 MIC_VOL='$MIC_VOL'
 MIC_BOOST='$MIC_BOOST'
+# screen output (xrandr name, e.g. HDMI-2 or DSI-1); empty = external screen (HDMI/DP) first - some boards report a
+# built-in panel connector (DSI/eDP) that has nothing attached
+SCREEN_OUTPUT='$SCREEN_OUTPUT'
 EOF
 chmod 644 /etc/smartview-kiosk.conf
 
@@ -186,7 +191,20 @@ fi
   [ -n "${MIC_BOOST:-}" ] && amixer -q -c 0 sset 'Mic Boost' "$MIC_BOOST" 2>/dev/null ) &
 extra=()
 # without a window manager Chromium does not size itself to the screen -> take the screen size from X
-size="$(xrandr 2>/dev/null | awk '/\*/ {print $1; exit}')"
+# one screen only: the chosen output (or an external one first), the others off - Chromium opens at 0,0 on it
+outs="$(xrandr 2>/dev/null | awk '$2 == "connected" {print $1}')"
+out="${SCREEN_OUTPUT:-}"
+[ -n "$out" ] || out="$(printf '%s\n' "$outs" | grep -E '^(HDMI|DP|DVI|VGA)' | head -n 1)"
+[ -n "$out" ] || out="$(printf '%s\n' "$outs" | head -n 1)"
+if [ -n "$out" ]; then
+    for o in $outs; do
+        [ "$o" = "$out" ] || xrandr --output "$o" --off 2>/dev/null
+    done
+    xrandr --output "$out" --auto --primary --pos 0x0 2>/dev/null
+    sleep 1
+fi
+size="$(xrandr 2>/dev/null | awk -v o="$out" '$1 == o {f = 1; next} f && /^[^ ]/ {f = 0} f && /\*/ {print $1; exit}')"
+[ -n "$size" ] || size="$(xrandr 2>/dev/null | awk '/\*/ {print $1; exit}')"
 case "$size" in
     [0-9]*x[0-9]*) extra+=("--window-position=0,0" "--window-size=${size%x*},${size#*x}") ;;
 esac
