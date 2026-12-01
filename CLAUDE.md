@@ -828,6 +828,8 @@ switches/buttons on them.
   in /usr/local/bin/smartview-kiosk.user. Checked in Playwright with simulated scale+shift and mirror (exact results); not on the LattePanda.
 - 0.83.4 field: owner ran smartview-kalibrieren as the normal user (install -o / pkill not permitted, the flag file stayed owned by
   that user - the kiosk could not delete it) -> root check at the start; told the owner to rm the flag as root.
+- Field, confirmed (LattePanda + eGalax EXC7200 via HDMI-2): smartview-kalibrieren gave TOUCH_MATRIX '-0.9981 0 1.0004 -0.0223
+  -1.0134 1.0449 0 0 1' (= 180° turned + small correction); after adding it to the conf the touch hits right ("super Funktioniert").
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.
