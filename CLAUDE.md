@@ -815,6 +815,11 @@ switches/buttons on them.
   DSI. Goodix touch (i2c GDIX1001) probe failed -121 at boot. smartview-kiosk now picks one output: conf `SCREEN_OUTPUT` (kept on
   re-run), else the first connected HDMI/DP/DVI/VGA, else the first one; others `--off`, chosen `--auto --primary --pos 0x0`, window
   size from that output's current mode. Checked with a fake xrandr (bash), shellcheck; not yet on the LattePanda.
+- 0.83.2 field (LattePanda): the eGalax USB touch was soldered by the owner with D+ / D- swapped (enumerated as low-speed, error
+  -71 on every port, Windows "nicht erkannt") - swapping white / green fixed it; then the touch did not hit right. Kiosk script:
+  package xinput, `touch_setup()` in smartview-kiosk (every device with 'libinput Calibration Matrix' -> `xinput map-to-output` to
+  the chosen output, optional conf `TOUCH_MATRIX` 9 numbers, kept on re-run; again after 10 s for late USB touch). bash -n +
+  shellcheck; not yet on the LattePanda.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

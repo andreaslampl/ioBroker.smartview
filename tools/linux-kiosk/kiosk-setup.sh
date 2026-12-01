@@ -18,6 +18,7 @@ HOSTS_IP="${HOSTS_IP:-}"        # LAN IP of the ioBroker for that name
 SCREEN_OFF_MIN="${SCREEN_OFF_MIN:-0}"   # monitor off after this many minutes without touching (0 = never)
 WAKE_DURING_DND="${WAKE_DURING_DND:-1}" # 1 = wake the monitor also during "Nicht stören"
 SPK_VOL="${SPK_VOL:-1.0}"       # speaker volume at start (0.0-1.5)
+TOUCH_MATRIX="${TOUCH_MATRIX:-}"    # touch calibration (libinput Calibration Matrix, 9 numbers); empty = none
 SCREEN_OUTPUT="${SCREEN_OUTPUT:-}"  # screen output (e.g. HDMI-2, see xrandr); empty = external screen first, else the first one
 MIC_VOL="${MIC_VOL:-0.8}"       # microphone volume at start (0.0-1.0)
 MIC_BOOST="${MIC_BOOST:-1}"     # ALSA "Mic Boost" step (0-3, each +10 dB; empty = leave as it is) - 3 rauscht stark
@@ -31,7 +32,7 @@ fi
 # run again: keep the answers of the last run (/etc/smartview-kiosk.conf)
 if [ -f /etc/smartview-kiosk.conf ]; then
     # shellcheck disable=SC1091
-    eval "$(grep -E '^(SV_URL|SV_LOCAL|SV_KEY|SCREEN_OFF_MIN|WAKE_DURING_DND|HOSTS_NAME|HOSTS_IP|SPK_VOL|MIC_VOL|MIC_BOOST|SCREEN_OUTPUT)=' /etc/smartview-kiosk.conf | sed 's/^/OLD_/')"
+    eval "$(grep -E '^(SV_URL|SV_LOCAL|SV_KEY|SCREEN_OFF_MIN|WAKE_DURING_DND|HOSTS_NAME|HOSTS_IP|SPK_VOL|MIC_VOL|MIC_BOOST|SCREEN_OUTPUT|TOUCH_MATRIX)=' /etc/smartview-kiosk.conf | sed 's/^/OLD_/')"
     SV_URL="${SV_URL:-${OLD_SV_URL:-}}"
     SV_LOCAL="${SV_LOCAL:-${OLD_SV_LOCAL:-}}"
     SV_KEY="${SV_KEY:-${OLD_SV_KEY:-}}"
@@ -43,6 +44,7 @@ if [ -f /etc/smartview-kiosk.conf ]; then
     MIC_VOL="${OLD_MIC_VOL:-$MIC_VOL}"
     [ -n "${OLD_MIC_BOOST+x}" ] && MIC_BOOST="$OLD_MIC_BOOST"
     SCREEN_OUTPUT="${SCREEN_OUTPUT:-${OLD_SCREEN_OUTPUT:-}}"
+    TOUCH_MATRIX="${TOUCH_MATRIX:-${OLD_TOUCH_MATRIX:-}}"
     KEEP_KEY=1
     echo "Vorhandene Einstellungen werden übernommen (ändern: nano /etc/smartview-kiosk.conf)."
 fi
@@ -71,7 +73,7 @@ export DEBIAN_FRONTEND=noninteractive
 DISTRO="$(. /etc/os-release && echo "${ID:-debian}")"
 apt-get update
 apt-get install -y --no-install-recommends \
-    xserver-xorg xinit x11-xserver-utils fonts-dejavu-core fonts-noto-color-emoji locales \
+    xserver-xorg xinit x11-xserver-utils xinput fonts-dejavu-core fonts-noto-color-emoji locales \
     pipewire pipewire-pulse wireplumber pipewire-alsa alsa-utils rtkit \
     curl ca-certificates gnupg dbus-user-session \
     unattended-upgrades
@@ -138,6 +140,8 @@ MIC_BOOST='$MIC_BOOST'
 # screen output (xrandr name, e.g. HDMI-2 or DSI-1); empty = external screen (HDMI/DP) first - some boards report a
 # built-in panel connector (DSI/eDP) that has nothing attached
 SCREEN_OUTPUT='$SCREEN_OUTPUT'
+# touch calibration: 9 numbers "a b c d e f 0 0 1" (libinput Calibration Matrix); empty = as the touch reports it
+TOUCH_MATRIX='$TOUCH_MATRIX'
 EOF
 chmod 644 /etc/smartview-kiosk.conf
 
@@ -205,6 +209,18 @@ if [ -n "$out" ]; then
 fi
 size="$(xrandr 2>/dev/null | awk -v o="$out" '$1 == o {f = 1; next} f && /^[^ ]/ {f = 0} f && /\*/ {print $1; exit}')"
 [ -n "$size" ] || size="$(xrandr 2>/dev/null | awk '/\*/ {print $1; exit}')"
+# touch screens (absolute devices with a calibration matrix): onto the chosen screen, own calibration if set; again after
+# 10 s for USB touch controllers that come up late
+touch_setup() {
+    for id in $(xinput list --id-only 2>/dev/null); do
+        xinput list-props "$id" 2>/dev/null | grep -q 'libinput Calibration Matrix' || continue
+        [ -n "$out" ] && xinput map-to-output "$id" "$out" 2>/dev/null
+        # shellcheck disable=SC2086
+        [ -n "${TOUCH_MATRIX:-}" ] && xinput set-prop "$id" 'libinput Calibration Matrix' $TOUCH_MATRIX 2>/dev/null
+    done
+}
+touch_setup
+( sleep 10; touch_setup ) &
 case "$size" in
     [0-9]*x[0-9]*) extra+=("--window-position=0,0" "--window-size=${size%x*},${size#*x}") ;;
 esac
