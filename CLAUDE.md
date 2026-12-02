@@ -830,6 +830,19 @@ switches/buttons on them.
   that user - the kiosk could not delete it) -> root check at the start; told the owner to rm the flag as root.
 - Field, confirmed (LattePanda + eGalax EXC7200 via HDMI-2): smartview-kalibrieren gave TOUCH_MATRIX '-0.9981 0 1.0004 -0.0223
   -1.0134 1.0449 0 0 1' (= 180° turned + small correction); after adding it to the conf the touch hits right ("super Funktioniert").
+- 0.84.0: owner's Wernig home ventilation needs 3 switched contacts (stage 1 = K1, 2 = K1+K2, 3 = K1+K2+K3), has a heating register
+  (may only run when outside temp >= X or the heating pump runs), wanted air quality automatic (no sensors yet), stages configurable for
+  other units, one tile with time switch -> tile `vent` {temp, pump, aq (r); options outputs [ids, max 9], stageMap "1;1,2;1,2,3" (empty =
+  cumulative), stageNames, minTemp (default 5), pumpInvert, aqStages "800=2;1200=3", aqBase (1), aqHyst (50), boostMin (30), boostStage}.
+  `www/ventlogic.js` (UMD: stages/pattern/actual, `lock()` = temp >= minTemp (+0.5 K once locked) OR pump; a configured sensor without
+  value = locked, `autoStage()` with hysteresis, `wanted()`), `lib/ventctl.js` `VentCtl` (main `ventCtl()`/`ventTiles()`, vent.json keeps
+  {mode off|manual|auto, stage, boostUntil}; first start takes the stage the contacts show; writes only differing contacts, off first, on
+  after 300 ms; lock -> all off, stage kept; external valid stage (not within 5 s after own write = actuator echo) becomes manual, a pattern
+  fitting no stage is re-checked after 2 s (KNX central functions switch contact by contact); auto changes at most every 2 min; tick 30 s).
+  Contacts are read-only for the page (stateIds read only), tileWriteIds = outputs (PIN); ws {type:'vent', key, action off|stage|auto|boost|
+  boostoff, arg, pin} -> server `_vent` (tile in view / via link, control right, PIN on outputs[0]; init pinIds adds `_ventPinIds`), broadcast
+  {type:'vents', vents, now}. Timers ACTIONS vent stage (value)|off|auto|boost -> main fireOne -> command. app.js ventInfo/ventSheet/refreshVents.
+  Not in Lite. Unit + adapter tests, Playwright (scratchpad sv/vent-ui.js). Not yet with the owner's Wernig / sensors.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

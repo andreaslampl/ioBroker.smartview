@@ -121,7 +121,7 @@ function boolTexts(role) {
   return null;
 }
 
-const DEFAULT_ICON = { chart: 'chart', waste: 'trash', firedet: 'smokedet', car: 'car', robot: 'vacuum', color: 'bulb', appliances: 'washer', fire: 'fire', arrive: 'arrive', leave: 'leave', contact: 'contact', climate: 'dehum', radio: 'music', alarm: 'shield', wallbox: 'charger', planview: 'map', gate: 'gate', energy: 'energy', windows: 'window', html: 'grid', page: 'home', multi: 'gauge', switch: 'bulb', dimmer: 'bulb', blind: 'blind', value: 'gauge', button: 'scene', thermostat: 'thermometer', camera: 'cctv', link: 'link', heading: 'info' };
+const DEFAULT_ICON = { vent: 'fan', chart: 'chart', waste: 'trash', firedet: 'smokedet', car: 'car', robot: 'vacuum', color: 'bulb', appliances: 'washer', fire: 'fire', arrive: 'arrive', leave: 'leave', contact: 'contact', climate: 'dehum', radio: 'music', alarm: 'shield', wallbox: 'charger', planview: 'map', gate: 'gate', energy: 'energy', windows: 'window', html: 'grid', page: 'home', multi: 'gauge', switch: 'bulb', dimmer: 'bulb', blind: 'blind', value: 'gauge', button: 'scene', thermostat: 'thermometer', camera: 'cctv', link: 'link', heading: 'info' };
 
 function tileIcon(t) {
   // a link in edit mode (raw layout) shows the symbol of its original
@@ -158,6 +158,7 @@ function tileIds(t) {
     .concat((t.sensors || []).flatMap(r => [r.humidity, r.temp]))
     .concat((t.windows || []).flatMap(w => [w.state, w.tilt]))
     .concat((t.devices || []).flatMap(d => [d.state, d.remain]))
+    .concat(t.type === 'vent' ? [t.pump, t.aq].concat(t.outputs || []) : [])
     .filter(Boolean);
 }
 
@@ -1038,6 +1039,82 @@ function refreshColors() {
   }
 }
 
+// ---------------- ventilation (stages via contacts, lock, automatic - runs in the adapter) ----------------
+
+function ventKey(t) {
+  return t._ref || tilePage(t) + '/' + t.id;
+}
+
+/** {stage shown, label, line, cls, s (adapter status), lock} */
+function ventInfo(t) {
+  const s = (SV.vents || {})[ventKey(t)] || null;
+  const act = VentLogic.actual(t, val);
+  const lk = VentLogic.lock(t, val, Boolean(s && s.reason));
+  const stage = act !== null && act >= 0 ? act : s ? s.eff : 0;
+  let line = '';
+  let cls = '';
+  const boostLeft = s && s.boostUntil ? s.boostUntil - (Date.now() + (SV.ventOff || 0)) : 0;
+  if (s && s.reason) {
+    line = 'Gesperrt: ' + s.reason;
+    cls = 'warn';
+  } else if (!s && !lk.allowed) {
+    line = 'Gesperrt: ' + lk.reason;
+    cls = 'warn';
+  } else if (act === -1) {
+    line = 'Kontakte passen zu keiner Stufe';
+    cls = 'bad';
+  } else if (boostLeft > 0) {
+    line = 'Stoßlüften noch ' + Math.max(1, Math.ceil(boostLeft / 60000)) + ' min';
+  } else if (s && s.mode === 'auto') {
+    line = 'Automatik' + (t.aq ? ' · ' + fmt({}, t.aq).text + (fmt({}, t.aq).unit ? ' ' + fmt({}, t.aq).unit : '') : '');
+  }
+  return { stage, label: act === -1 ? '?' : VentLogic.stageLabel(t, stage), line, cls, s, lock: lk, boost: boostLeft > 0 };
+}
+
+function ventCmd(t, action, arg) {
+  if (SV.me && SV.me.control === false) return toast('Nur ansehen – du darfst hier nicht schalten', true);
+  if (!SV.ws || SV.ws.readyState !== 1) return toast('Keine Verbindung zum ioBroker', true);
+  withPin((t.outputs || [])[0], pin => SV.ws.send(JSON.stringify({ type: 'vent', key: ventKey(t), action, arg, pin })));
+}
+
+function ventSheet(t) {
+  const v = ventInfo(t);
+  const mode = v.s ? v.s.mode : '';
+  const st = VentLogic.stages(t);
+  const btn = (a, label, on, val0) => '<button type="button" data-a="' + a + '"' + (val0 !== undefined ? ' data-v="' + val0 + '"' : '') + (on ? ' class="primary"' : '') + '>' + esc(label) + '</button>';
+  const info = [];
+  if (t.temp) {
+    const f = fmt({ decimals: 1 }, t.temp);
+    info.push(['Außentemperatur', esc(f.text) + ' ' + esc(f.unit || '°C')]);
+  }
+  if (t.pump) info.push(['Heizungspumpe', v.lock.pump === null ? '–' : v.lock.pump ? '<span class="ok">läuft</span>' : 'steht']);
+  if (t.temp || t.pump) info.push(['Freigabe', v.lock.allowed ? '<span class="ok">ja</span>' : '<span class="bad">nein</span>']);
+  if (t.aq) {
+    const f = fmt({}, t.aq);
+    info.push(['Luftqualität', esc(f.text) + (f.unit ? ' ' + esc(f.unit) : '')]);
+  }
+  if (mode === 'auto' && v.s && v.s.auto) info.push(['Automatik will', esc(VentLogic.stageLabel(t, v.s.auto))]);
+  return '<div class="bigval" data-out>' + esc(v.label) + '</div>' +
+    (v.line ? '<p class="' + (v.cls === 'bad' ? 'bad' : v.cls === 'warn' ? 'warntxt' : 'muted') + '" style="text-align:center;margin:4px 0 0">' + esc(v.line) + '</p>' : '') +
+    '<div class="row modes">' + btn('voff', 'Aus', mode === 'off' && !v.boost) + st.map(x => btn('vstage', x.label, mode === 'manual' && v.s.stage === x.n && !v.boost, x.n)).join('') + '</div>' +
+    '<div class="row">' + (t.aq ? btn('vauto', 'Automatik', mode === 'auto' && !v.boost) : '') + (v.boost ? btn('vboostoff', 'Stoßlüften beenden', true) : btn('vboost', 'Stoßlüften (' + (t.boostMin || 30) + ' min)')) + '</div>' +
+    (info.length ? '<div class="mrows sheetrows">' + info.map(([k, x]) => '<div class="mrow"><span>' + k + '</span><b>' + x + '</b></div>').join('') + '</div>' : '');
+}
+
+function refreshVents() {
+  for (const el of document.querySelectorAll('.tile.vent, .lrow.vent, .marker.vent')) {
+    const t = findTile(el.dataset.page, el.dataset.tile);
+    if (!t) continue;
+    if (el.classList.contains('lrow')) fillRow(el, t);
+    else if (el.classList.contains('marker')) fillMarker(el, t);
+    else fillTile(el, t);
+  }
+  if (SV.sheet && SV.sheet.tile && SV.sheet.tile.type === 'vent') {
+    const sh = document.querySelector('.sheet');
+    if (sh) fillSheet(sh, SV.sheet.tile);
+  }
+}
+
 // ---------------- waste collection (iCal, fetched by the adapter) ----------------
 
 function wasteData(t, pageId) {
@@ -1260,6 +1337,10 @@ function tileState(t, pageId) {
   if (t.type === 'switch') return swKnown(t) && switchOn(t) ? 'on' : '';
   if (t.type === 'dimmer') return dimOn(t) ? 'on' : '';
   if (t.type === 'color') return colorInfo(t).on ? 'on' : '';
+  if (t.type === 'vent') {
+    const v = ventInfo(t);
+    return v.cls === 'bad' ? 'alert' : v.cls === 'warn' && v.s && v.s.mode !== 'off' ? 'warn' : v.stage > 0 ? 'on' : '';
+  }
   if (t.type === 'car') return CarLogic.charging(st(t.charging)) ? 'on' : '';
   if (t.type === 'robot') return RobotLogic.hasError(st(t.error)) ? 'alert' : RobotLogic.working(t, st(t.status)) ? 'on' : '';
   if (t.type === 'blind') return blindLock(t) ? 'alert' : '';
@@ -2157,7 +2238,7 @@ function renderList(box, page) {
     el.addEventListener('click', e => {
       if (SV.editing) return Editor.justDragged() || Editor.editTile(page, t);
       if (e.target.closest('button, input')) return;
-      if (['camera', 'link', 'page', 'thermostat', 'value', 'multi', 'dimmer', 'blind', 'alarm', 'radio', 'climate', 'contact', 'leave', 'arrive', 'fire', 'firedet', 'color', 'robot', 'car'].includes(t.type)) tileTap(t);
+      if (['camera', 'link', 'page', 'thermostat', 'value', 'multi', 'dimmer', 'blind', 'alarm', 'radio', 'climate', 'contact', 'leave', 'arrive', 'fire', 'firedet', 'color', 'vent', 'robot', 'car'].includes(t.type)) tileTap(t);
     });
     list.appendChild(el);
   }
@@ -2269,6 +2350,11 @@ function fillRow(el, t) {
     case 'robot': {
       const r = robotInfo(t);
       ctl = '<span class="lval' + (r.error ? ' bad' : '') + '">' + esc(r.line) + (r.battery !== null ? ' · ' + r.battery + ' %' : '') + '</span>';
+      break;
+    }
+    case 'vent': {
+      const v = ventInfo(t);
+      ctl = (v.line ? '<span class="lsub' + (v.cls ? ' ' + v.cls : '') + '">' + esc(v.line) + '</span>' : '') + '<span class="lval">' + esc(v.label) + '</span>';
       break;
     }
     case 'color': {
@@ -2411,7 +2497,7 @@ function tileTap(t) {
   if (t.type === 'button') return press(t);
   if (t.type === 'camera') return openCam(t.camera, t.label, false, t);
   if (t.type === 'link') return openLink(t);
-  if (t.type === 'blind' || t.type === 'gate' || t.type === 'thermostat' || t.type === 'value' || t.type === 'wallbox' || t.type === 'alarm' || t.type === 'radio' || t.type === 'climate' || t.type === 'contact' || t.type === 'leave' || t.type === 'arrive' || t.type === 'fire' || t.type === 'color' || t.type === 'robot' || t.type === 'car' || t.type === 'firedet') return openSheet(t);
+  if (t.type === 'blind' || t.type === 'gate' || t.type === 'thermostat' || t.type === 'value' || t.type === 'wallbox' || t.type === 'alarm' || t.type === 'radio' || t.type === 'climate' || t.type === 'contact' || t.type === 'leave' || t.type === 'arrive' || t.type === 'fire' || t.type === 'color' || t.type === 'vent' || t.type === 'robot' || t.type === 'car' || t.type === 'firedet') return openSheet(t);
 }
 
 function fillTile(el, t) {
@@ -2459,6 +2545,12 @@ function fillTile(el, t) {
       // small tile: status at the top, name + battery below, buttons at the bottom
       html = '<div class="row1">' + ic + '<span class="tval' + (r.error ? ' bad' : '') + '">' + esc(r.line) + '</span></div>' +
         '<div class="lbl">' + esc(t.label || '') + (r.battery !== null ? ' · ' + r.battery + ' %' : '') + '</div>' + robotButtons(t, r);
+      break;
+    }
+    case 'vent': {
+      const v = ventInfo(t);
+      html = '<div class="row1">' + ic + '<span class="tval">' + esc(v.label) + '</span></div>' +
+        (v.line ? '<div class="tsub' + (v.cls ? ' ' + v.cls : '') + '">' + esc(v.line) + '</div>' : '') + label;
       break;
     }
     case 'color': {
@@ -2683,6 +2775,9 @@ function bindControls(el, t) {
         send(t.areaId, typedVal(b.dataset.v));
         setTimeout(() => send(t.areaStart, true), 500);
         return;
+      }
+      if (t.type === 'vent' && ['voff', 'vstage', 'vauto', 'vboost', 'vboostoff'].includes(a)) {
+        return ventCmd(t, a.slice(1), a === 'vstage' ? Number(b.dataset.v) : undefined);
       }
       if (t.type === 'color' && ['con', 'coff', 'cpre', 'cnext'].includes(a)) {
         if (a === 'cpre') return colorCmd(t, 'preset', Number(b.dataset.v));
@@ -2957,7 +3052,7 @@ const LAYERS = [
   ['energie', 'Energie', 'bolt'],
   ['sonstiges', 'Sonstiges', 'info'],
 ];
-const LAYER_TYPE = { firedet: 'brand', fire: 'brand', contact: 'fenster', climate: 'klima', alarm: 'sicherheit', camera: 'kamera', blind: 'beschattung', thermostat: 'klima', gate: 'fenster', windows: 'fenster', energy: 'energie', wallbox: 'energie', dimmer: 'licht', color: 'licht' };
+const LAYER_TYPE = { vent: 'klima', firedet: 'brand', fire: 'brand', contact: 'fenster', climate: 'klima', alarm: 'sicherheit', camera: 'kamera', blind: 'beschattung', thermostat: 'klima', gate: 'fenster', windows: 'fenster', energy: 'energie', wallbox: 'energie', dimmer: 'licht', color: 'licht' };
 const LAYER_ICON = {
   bulb: 'licht', lamp: 'licht', walllamp: 'licht', ceiling: 'licht', lantern: 'licht',
   blind: 'beschattung', awning: 'beschattung',
@@ -3100,6 +3195,7 @@ function fillMarker(el, t) {
     v = f.text + (f.unit ? ' ' + f.unit : '');
   } else if (t.type === 'dimmer') v = dimOn(t) ? Math.round(dimLevel(t)) + ' %' : '';
   else if (t.type === 'color') v = colorInfo(t).on ? colorText(t) : '';
+  else if (t.type === 'vent') v = ventInfo(t).stage > 0 ? ventInfo(t).label : '';
   else if (t.type === 'robot') v = robotInfo(t).line;
   else if (t.type === 'car') v = carInfo(t).soc !== null ? carInfo(t).soc + ' %' : '';
   else if (t.type === 'blind') v = blindText(t);
@@ -3389,6 +3485,8 @@ function fillSheet(sh, t) {
     body = robotSheet(t);
   } else if (t.type === 'color') {
     body = colorSheet(t);
+  } else if (t.type === 'vent') {
+    body = ventSheet(t);
   } else if (t.type === 'blind') {
     const w = blindWords(t);
     body = '<div class="bigval" data-out>' + blindText(t) + '</div>' +
@@ -3923,6 +4021,10 @@ function connect() {
     } else if (msg.type === 'pending') {
       SV.pending = msg.pending || {};
       refreshPending();
+    } else if (msg.type === 'vents') {
+      SV.vents = msg.vents || {};
+      if (msg.now) SV.ventOff = msg.now - Date.now();
+      refreshVents();
     } else if (msg.type === 'colors') {
       SV.colors = msg.colors || {};
       refreshColors();
@@ -3936,6 +4038,8 @@ function connect() {
       SV.apps = msg.apps || {};
       SV.waste = msg.waste || {};
       SV.colors = msg.colors || {};
+      SV.vents = msg.vents || {};
+      if (msg.now) SV.ventOff = msg.now - Date.now();
       SV.web = msg.web || null;
       SV.pending = msg.pending || {};
       SV.locks = clientLocks(msg.locks);

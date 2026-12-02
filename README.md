@@ -66,6 +66,7 @@ ausschalten.
 | Webradio | Sender-Datenpunkt eines Raums aus sonos-radio (Rest ergänzt sich), optional weitere Räume | antippen = Senderknöpfe, Stopp, Lautstärke (siehe unten) |
 | Fensterkontakt | Kontakt (true = offen), optional zweiter / Kipp-Kontakt | rot = offen, orange = gekippt; im Lageplan optional nur sichtbar, wenn nicht zu |
 | Luftentfeuchter / Klimagerät | Ein/Aus, optional Sollwert, Ist-Feuchte / -Temperatur, Betriebsart, Lüfter, Störung / Tank voll | antippen = Ein/Aus, Soll − / +, Betriebsart, Lüfter, Zeitschaltuhr |
+| Lüftung | Stufen über geschaltete Kontakte, Sperre (Außentemperatur / Heizungspumpe), Automatik nach Luftqualität | antippen = Aus / Stufen / Automatik / Stoßlüften, Zeitschaltuhr |
 | Haus verlassen | – (nutzt die anderen Kacheln) | antippen = Übersicht + offene Fenster, „Haus verlassen“ schaltet (siehe unten) |
 | Wallbox | Wallbox-Instanz (versicharge) und Energie-Instanz, oder Datenpunkte selbst | antippen = Lademodus, Details (siehe unten) |
 | Überschrift | – | – |
@@ -557,6 +558,27 @@ in °C, Schritt 0,5), Betriebsart und Lüfterstufe als Knöpfe (Texte aus dem Da
   der Mittelwert der Räume 65 %, schaltet SmartView ein; fällt er auf 55 %, wieder aus. Das läuft im Adapter, auch wenn
   keine Seite offen ist. Geschaltet wird nur beim Überschreiten der Grenzen – wer dazwischen von Hand ein- oder
   ausschaltet, wird nicht überstimmt. Ohne Räume zählt die Luftfeuchte der Kachel selbst.
+
+### Lüftung (Stufen über Kontakte, z. B. Wernig)
+
+Kachel **„Lüftung“** für Wohnraumlüftungen, die ihre Stufen über geschaltete Kontakte bekommen.
+
+- **Kontakte:** der Reihe nach eintragen (Kontakt 1, 2, 3 …, z. B. Schaltaktor-Kanäle). Standard: Stufe 1 = Kontakt 1,
+  Stufe 2 = Kontakte 1+2, Stufe 3 = Kontakte 1+2+3 (so braucht es z. B. die Wernig). Andere Lüftungen: unter
+  „Stufen → Kontakte“ selbst festlegen, z. B. `1;2;3` (jede Stufe ein eigener Kontakt) – Stufen mit `;` trennen, Kontakte
+  einer Stufe mit Komma. Namen der Stufen optional, z. B. `Feuchteschutz;Normal;Intensiv`.
+- **Sperre fürs Heizregister:** die Lüftung läuft nur, wenn die Außentemperatur mindestens „Läuft ab“ hat (Standard 5 °C)
+  **oder** die Heizungspumpe läuft. Sonst schaltet SmartView alle Kontakte aus und zeigt „Gesperrt: …“; die gewählte
+  Stufe bleibt gemerkt und kommt wieder, sobald es erlaubt ist. Fehlt der Wert eines eingestellten Fühlers, bleibt sie
+  aus (sichere Seite). Wieder frei erst 0,5 °C über der Grenze.
+- **Automatik (optional):** Luftqualitäts-Fühler wählen (CO₂, VOC oder Luftfeuchte) und z. B. `800=2;1200=3` eintragen:
+  ab 800 Stufe 2, ab 1200 Stufe 3, darunter Stufe 1. Zurück erst 50 unter der Schwelle, höchstens alle 2 Minuten ein
+  Wechsel. Ohne Fühler gibt es den Knopf „Automatik“ nicht.
+- **Stoßlüften:** höchste Stufe (oder „Stoßlüften mit Stufe“) für 30 Minuten (einstellbar), danach wie vorher.
+- **Zeitschaltuhr** (lange drücken oder ⏰ im Bedienfenster): Stufe, Aus, Automatik, Stoßlüften.
+- Alles läuft im Adapter, auch ohne offene Seite. Die Kontakte schaltet nur SmartView (nicht direkt von der Seite),
+  damit die Sperre immer gilt; beim Umschalten erst aus, dann ein. Schaltet jemand über KNX auf eine gültige Stufe,
+  übernimmt SmartView sie; ein Muster, das zu keiner Stufe passt, wird nach 2 Sekunden korrigiert. PIN ist möglich.
 
 ### Brandmeldeanlage (FC20)
 

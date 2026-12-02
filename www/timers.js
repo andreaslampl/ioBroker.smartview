@@ -12,6 +12,7 @@ const Timers = (() => {
     blind: [['up', 'Auf'], ['down', 'Ab'], ['position', 'Position (% offen) …']],
     button: [['press', 'Auslösen']],
     gate: [['open', 'Auf'], ['close', 'Zu']],
+    vent: [['stage', 'Stufe'], ['off', 'Aus'], ['auto', 'Automatik'], ['boost', 'Stoßlüften']],
   };
 
   async function load() {
@@ -38,7 +39,7 @@ const Timers = (() => {
     // a PIN protected tile gets no time switch (it would switch without the PIN)
     const many = Array.isArray(t.entries) && t.entries.length > 0;
     // PIN tiles too: saving asks for the PIN (the server checks it), the time switch then runs without one
-    return Boolean(ACTIONS[t.type] && (t.state || t.switchState || t.open || t.close || many)) && !(t.type === 'switch' && t.sendMode === 'push' && !many) && !(SV.me && SV.me.control === false);
+    return Boolean(ACTIONS[t.type] && (t.state || t.switchState || t.open || t.close || many || (t.type === 'vent' && (t.outputs || []).length))) && !(t.type === 'switch' && t.sendMode === 'push' && !many) && !(SV.me && SV.me.control === false);
   }
 
   function timerOf(t) {
@@ -272,6 +273,8 @@ const Timers = (() => {
         // motor lock: the time switch says what it does
         const lockWords = t.type === 'gate' && t.gateKind === 'lock' ? { open: 'Aufsperren', close: 'Zusperren' } : {};
         for (const [v, txt0] of ACTIONS[t.type]) {
+          // ventilation: Automatik only with an air quality sensor
+          if (t.type === 'vent' && v === 'auto' && !t.aq) continue;
           const txt = lockWords[v] || txt0;
           const o = document.createElement('option');
           o.value = v;
@@ -281,10 +284,24 @@ const Timers = (() => {
         act.value = e.action;
         act.onchange = () => {
           e.action = act.value;
+          if (e.action === 'stage' && !e.value) e.value = 1;
           if ((e.action === 'level' || e.action === 'position') && e.value === undefined) e.value = 50;
           draw();
         };
         row2.appendChild(act);
+        if (e.action === 'stage' && typeof VentLogic !== 'undefined') {
+          const sel = document.createElement('select');
+          for (const x of VentLogic.stages(t)) {
+            const o = document.createElement('option');
+            o.value = String(x.n);
+            o.textContent = x.label;
+            sel.appendChild(o);
+          }
+          sel.value = String(e.value || 1);
+          e.value = Number(sel.value) || 1;
+          sel.onchange = () => (e.value = Number(sel.value));
+          row2.appendChild(sel);
+        }
         if (e.action === 'level' || e.action === 'position') {
           const v = document.createElement('input');
           v.type = 'number';

@@ -1919,3 +1919,54 @@ test('adapter: radio tile with a sonos-radio instance gets all its rooms when sa
     assert.deepEqual(tile.rooms.map(r => [r.label, r.station, r.volume]), [['Küche', `${I}.rooms.kueche.station`, `${I}.rooms.kueche.volume`], ['Terrasse', `${I}.rooms.terrasse.station`, `${I}.rooms.terrasse.volume`]]);
     assert.equal(tile.rooms[1].preset, `${I}.rooms.terrasse.preset`, 'WiiM presets filled too');
 });
+
+test('adapter: ventilation tile - stages via contacts, PIN, heating register lock, time switch', async t => {
+    const K = ['knx.0.lft.k1', 'knx.0.lft.k2', 'knx.0.lft.k3'];
+    const { adapter, api, port } = await startAdapter(t, {}, a => {
+        for (const id of K) {
+            a.add(id, { name: id, type: 'boolean', role: 'switch', write: true }, false);
+        }
+        a.add('wetter.0.temp', { name: 'Außen', type: 'number', role: 'value.temperature', unit: '°C' }, 12);
+        a.add('heizung.0.pumpe', { name: 'Pumpe', type: 'boolean', role: 'indicator' }, false);
+    });
+    const tile = { id: 'lf', type: 'vent', label: 'Lüftung', outputs: K, temp: 'wetter.0.temp', pump: 'heizung.0.pumpe', minTemp: 5, pin: '1234' };
+    await api('layout', { method: 'PUT', body: JSON.stringify({ pages: [{ id: 'h', name: 'Haus', tiles: [tile] }] }) });
+    const c = wsClient(`ws://127.0.0.1:${port}/ws`);
+    t.after(() => c.ws.close());
+    await c.open;
+    await until(() => c.msgs.some(m => m.type === 'init'));
+    const init = c.msgs.find(m => m.type === 'init');
+    assert.equal(init.vents['h/lf'].mode, 'off');
+    assert.ok(init.pinIds.includes(K[0]), 'the page asks the PIN for the ventilation');
+    assert.ok(!init.writable.includes(K[0]), 'contacts are not writable from the page');
+    // direct writes to a contact are refused
+    c.ws.send(JSON.stringify({ type: 'set', id: K[0], val: true }));
+    await until(() => c.msgs.some(m => m.type === 'error' && /Nicht freigegeben/.test(m.text)));
+    adapter.writes.length = 0;
+    c.ws.send(JSON.stringify({ type: 'vent', key: 'h/lf', action: 'stage', arg: 2 }));
+    await until(() => c.msgs.some(m => m.type === 'pin' && m.result === 'need'));
+    c.ws.send(JSON.stringify({ type: 'vent', key: 'h/lf', action: 'stage', arg: 2, pin: '1234' }));
+    await until(() => adapter.writes.length === 2);
+    assert.deepEqual(adapter.writes.map(w => [w[0], w[1]]), [[K[0], true], [K[1], true]]);
+    await until(() => c.msgs.some(m => m.type === 'vents' && m.vents['h/lf'].stage === 2 && m.vents['h/lf'].eff === 2));
+    // cold, pump off: off (the stage is kept) - pump on: back
+    await new Promise(r => setTimeout(r, 200));
+    adapter.writes.length = 0;
+    adapter.change('wetter.0.temp', -3);
+    await until(() => adapter.writes.length === 2);
+    assert.deepEqual(adapter.writes.map(w => [w[0], w[1]]).sort(), [[K[0], false], [K[1], false]]);
+    await until(() => c.msgs.some(m => m.type === 'vents' && /zu kalt/.test(m.vents['h/lf'].reason) && m.vents['h/lf'].stage === 2));
+    adapter.writes.length = 0;
+    adapter.change('heizung.0.pumpe', true);
+    await until(() => adapter.writes.length === 2);
+    assert.deepEqual(adapter.writes.map(w => [w[0], w[1]]), [[K[0], true], [K[1], true]]);
+    // time switch: saved with the PIN, then "Stufe 3" fires
+    const saved = await api('timers/h/lf', { method: 'PUT', body: JSON.stringify({ pin: '1234', entries: [{ at: 'time', time: '07:00', action: 'stage', value: 3 }] }) });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    await new Promise(r => setTimeout(r, 200));
+    adapter.writes.length = 0;
+    const key = 'h/lf';
+    await adapter.fireTimer(adapter.tileByKey(key), 'stage', 3, { at: 'time', time: '07:00' }, key);
+    await until(() => adapter.writes.length === 1);
+    assert.deepEqual(adapter.writes.map(w => [w[0], w[1]]), [[K[2], true]]);
+});

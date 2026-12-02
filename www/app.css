@@ -621,6 +621,7 @@ pre.reccodes { user-select: all; background: var(--card, rgba(127,127,127,.12));
 .robmap.gps .robdot { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(255, 255, 255, .8); }
 .robmap.gps .robdot .ic { width: 18px; height: 18px; }
 .bigval.bad, .tsub.bad, .lval.bad { color: var(--bad); }
+.tsub.warn, .lsub.warn, .warntxt { color: var(--warn); }
 .robmap.calib { cursor: crosshair; margin-top: 8px; }
 .robmap.calib .robdot { font-weight: 700; font-size: 14px; }
 .robzones { margin: 8px 0; }

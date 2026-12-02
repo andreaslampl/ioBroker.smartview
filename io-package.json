@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.83.4",
+    "version": "0.84.0",
     "news": {
+      "0.84.0": {
+        "en": "Ventilation tile: stages via switched contacts (configurable), heating register lock by outside temperature or heating pump, air quality automatic, boost, time switch",
+        "de": "Lüftungs-Kachel: Stufen über geschaltete Kontakte (frei einstellbar), Sperre fürs Heizregister über Außentemperatur oder Heizungspumpe, Automatik nach Luftqualität, Stoßlüften, Zeitschaltuhr"
+      },
       "0.83.4": {
         "en": "Linux kiosk script: smartview-kalibrieren says when it is not run as root",
         "de": "Linux-Kiosk-Skript: smartview-kalibrieren meldet, wenn es nicht als root läuft"

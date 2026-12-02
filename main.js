@@ -24,6 +24,7 @@ const RefLogic = require('./www/reflogic');
 const AppLogic = require('./www/applogic');
 const WasteLogic = require('./www/wastelogic');
 const { ColorLights } = require('./lib/colorlight');
+const { VentCtl } = require('./lib/ventctl');
 const { SwitchCtl } = require('./lib/switchctl');
 const RobotLogic = require('./www/robotlogic');
 const CarLogic = require('./www/carlogic');
@@ -102,6 +103,13 @@ class SmartView extends utils.Adapter {
             }
         } catch {
             // first start
+        }
+        // ventilation tiles: chosen mode / stage survives restarts
+        this.ventFile = path.join(dir, 'vent.json');
+        try {
+            this.ventSaved = JSON.parse(fs.readFileSync(this.ventFile, 'utf8'));
+        } catch {
+            this.ventSaved = {};
         }
         // waste collection calendars (iCal) per tile: last fetched dates + reminder sent today
         this.wasteFile = path.join(dir, 'waste.json');
@@ -224,6 +232,8 @@ class SmartView extends utils.Adapter {
                 wasteRefresh: () => this.refreshWaste(true),
                 appAck: key => this.appAck(key),
                 colors: () => this.colorLights().status(),
+                vents: () => this.ventCtl().status(),
+                ventCommand: (key, action, arg, source) => this.ventCtl().command(key, action, arg, source),
                 pending: () => this.switchCtl().status(),
                 webInfo: () => this.webInfo(),
                 colorCommand: (key, action, arg, source) => this.colorLights().command(key, action, arg, source),
@@ -535,6 +545,7 @@ class SmartView extends utils.Adapter {
         this.refreshWaste().catch(err => this.log.warn(`Müllkalender: ${err.message}`));
         this.checkAlarmPush(true);
         this.colorLights().update(this.colorTiles());
+        this.ventCtl().update(this.ventTiles());
         this.switchCtl().update(this.ctlTiles());
         await this.sceneStates().catch(err => this.log.warn(`Szenen-Datenpunkte: ${err.message}`));
         this.checkDnd(); // the time window may have changed
@@ -1068,6 +1079,9 @@ class SmartView extends utils.Adapter {
         if (this.alarmPushIds && this.alarmPushIds.has(id)) {
             this.checkAlarmPush();
         }
+        if (this.vent) {
+            this.vent.onState(id, state, Boolean(state && state.from === `system.adapter.${this.namespace}`));
+        }
         if (this.colors) {
             // own writes (feedback, color changer) are no button presses
             this.colors.onState(id, state, Boolean(state && state.from === `system.adapter.${this.namespace}`));
@@ -1103,6 +1117,45 @@ class SmartView extends utils.Adapter {
             );
         }
         return this.colors;
+    }
+
+    // ---------------- ventilation (stages via contacts, heating register lock, air quality) ----------------
+
+    ventCtl() {
+        if (!this.vent) {
+            this.vent = new VentCtl(
+                {
+                    value: id => (this.liveStates.get(id) || {}).val,
+                    write: (id, val) => this.setValue(id, val, { force: true, raw: true }),
+                    log: this.log,
+                    changed: status => this.server && this.server.ventsChanged && this.server.ventsChanged(status),
+                    save: mem => {
+                        try {
+                            fs.writeFileSync(`${this.ventFile}.tmp`, JSON.stringify(mem));
+                            fs.renameSync(`${this.ventFile}.tmp`, this.ventFile);
+                        } catch (err) {
+                            this.log.warn(`vent.json: ${err.message}`);
+                        }
+                    },
+                },
+                this.ventOpts || {},
+            );
+            this.vent.load(this.ventSaved);
+        }
+        return this.vent;
+    }
+
+    /** ventilation tiles of the saved layout */
+    ventTiles() {
+        const list = [];
+        for (const page of this.store.layout.pages) {
+            for (const tile of page.tiles) {
+                if (tile.type === 'vent') {
+                    list.push({ key: `${page.id}/${tile.id}`, tile });
+                }
+            }
+        }
+        return list;
     }
 
     /** color tiles of the saved layout (links are no tiles of their own: they act through the original) */
@@ -2520,13 +2573,16 @@ class SmartView extends utils.Adapter {
             }
             return;
         }
-        this.log.info(`Timer "${tile.label || tile.id}" (${when}): ${action}${value !== undefined ? ` ${value} %` : ''}`);
+        this.log.info(`Timer "${tile.label || tile.id}" (${when}): ${action}${value !== undefined ? ` ${value}${tile.type === 'vent' ? '' : ' %'}` : ''}`);
         await this.fireOne(tile, action, value);
     }
 
     /** one tile (or one entry of a tile) of a time switch */
     async fireOne(tile, action, value) {
-        if (tile.type === 'gate') {
+        if (tile.type === 'vent') {
+            const key = this.ventTiles().find(x => x.tile === tile);
+            this.ventCtl().command(key ? key.key : '', action, value, 'Zeitschaltuhr');
+        } else if (tile.type === 'gate') {
             await this.gateTimer(tile, action);
         } else if (tile.type === 'button') {
             await this.setValue(tile.state, tile.value === undefined || tile.value === '' ? true : tile.value);
@@ -2949,6 +3005,9 @@ class SmartView extends utils.Adapter {
             clearInterval(this.remoteTimer);
             if (this.relay) {
                 this.relay.stop();
+            }
+            if (this.vent) {
+                this.vent.stop();
             }
             if (this.colors) {
                 this.colors.stop();
