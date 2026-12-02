@@ -578,7 +578,9 @@ Kachel **„Lüftung“** für Wohnraumlüftungen, die ihre Stufen über geschal
 - **Zeitschaltuhr** (lange drücken oder ⏰ im Bedienfenster): Stufe, Aus, Automatik, Stoßlüften.
 - Alles läuft im Adapter, auch ohne offene Seite. Die Kontakte schaltet nur SmartView (nicht direkt von der Seite),
   damit die Sperre immer gilt; beim Umschalten erst aus, dann ein. Schaltet jemand über KNX auf eine gültige Stufe,
-  übernimmt SmartView sie; ein Muster, das zu keiner Stufe passt, wird nach 2 Sekunden korrigiert. PIN ist möglich.
+  übernimmt SmartView sie (nach 3 Sekunden, nicht kurz nach einer Sperre wie beim Abtauen); ein Muster, das zu keiner
+  Stufe passt, wird korrigiert. Mit „Schalten von außen nicht übernehmen“ stellt SmartView immer seine eigene Stufe wieder
+  her (z. B. wenn eine alte KNX-Logik die Kontakte auch schaltet). PIN ist möglich.
 
 ### Brandmeldeanlage (FC20)
 

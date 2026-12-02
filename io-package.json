@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.84.0",
+    "version": "0.84.1",
     "news": {
+      "0.84.1": {
+        "en": "Ventilation: contacts switched off from elsewhere just before the lock (heat pump defrosting) no longer end the schedule; option to never take over changes from elsewhere; contact writes in the log",
+        "de": "Lüftung: Kontakte, die kurz vor der Sperre (Abtauen der Wärmepumpe) von außen ausgeschaltet werden, beenden den Zeitplan nicht mehr; Option „Schalten von außen nicht übernehmen“; Schaltvorgänge im Log"
+      },
       "0.84.0": {
         "en": "Ventilation tile: stages via switched contacts (configurable), heating register lock by outside temperature or heating pump, air quality automatic, boost, time switch",
         "de": "Lüftungs-Kachel: Stufen über geschaltete Kontakte (frei einstellbar), Sperre fürs Heizregister über Außentemperatur oder Heizungspumpe, Automatik nach Luftqualität, Stoßlüften, Zeitschaltuhr"

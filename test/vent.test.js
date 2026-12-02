@@ -91,7 +91,7 @@ test('layout: vent tile - contacts read only for the page, PIN covers them, time
     assert.deepEqual(tm.entries.map(e => [e.action, e.value]), [['stage', 2], ['auto', undefined], ['stage', 5]]);
 });
 
-function rig(tile, values = {}) {
+function rig(tile, values = {}, opt = {}) {
     const vals = { ...values };
     const writes = [];
     const logs = [];
@@ -107,7 +107,7 @@ function rig(tile, values = {}) {
             changed: s => (status = s),
             save() {},
         },
-        { gapMs: 5, echoMs: 50, autoHoldMs: 100, tickMs: 1000, settleMs: 40 },
+        { gapMs: 5, echoMs: 50, autoHoldMs: 100, tickMs: 1000, settleMs: 40, lockQuietMs: 150, ...opt },
     );
     ctl.update([{ key: 'h/v', tile }]);
     return { ctl, vals, writes, logs, status: () => status, set: (id, v, own) => { vals[id] = v; ctl.onState(id, { val: v, from: own ? 'me' : 'knx' }, own); } };
@@ -171,7 +171,7 @@ test('ventilation control: stage switched elsewhere is taken over, own echo is n
     // KNX button switches contact 3 off -> stage 2 by hand
     r.writes.length = 0;
     r.set(OUT[2], false);
-    await wait(20);
+    await wait(70);
     assert.equal(r.status()['h/v'].stage, 2);
     assert.deepEqual(r.writes, []);
     // contact 1 off alone: no stage -> after a moment back to stage 2
@@ -226,4 +226,43 @@ test('ventilation control: automatic by air quality (hold time), boost ends by i
     assert.equal(r.status()['h/v'].mode, 'auto');
     assert.deepEqual(r.writes, [[OUT[1], false], [OUT[2], false]]);
     assert.throws(() => r.ctl.command('h/v', 'stage', 7), /Unbekannte Stufe/);
+});
+
+test('ventilation control: defrosting - contacts switched off from elsewhere just before "pump off" do not end the schedule', async t => {
+    const tile = { id: 'v', type: 'vent', label: 'Lüftung', outputs: OUT, temp: 'w.temp', pump: 'h.pump', minTemp: 5 };
+    const r = rig(tile, { [OUT[0]]: false, [OUT[1]]: false, [OUT[2]]: false, 'w.temp': -2, 'h.pump': true });
+    t.after(() => r.ctl.stop());
+    r.ctl.command('h/v', 'stage', 2);
+    await wait(80);
+    // an old KNX logic / the unit switches the contacts off, the pump-off message comes 20 ms later
+    r.writes.length = 0;
+    r.set(OUT[1], false);
+    r.set(OUT[0], false);
+    await wait(20);
+    r.set('h.pump', false);
+    await wait(100);
+    assert.equal(r.status()['h/v'].mode, 'manual');
+    assert.equal(r.status()['h/v'].stage, 2);
+    // pump on again: stage 2 comes back
+    r.set('h.pump', true);
+    await wait(30);
+    assert.deepEqual(r.writes, [[OUT[0], true], [OUT[1], true]]);
+    // the KNX side switches off again right after the release (old logic still running): restored, not taken over
+    r.writes.length = 0;
+    await wait(60);
+    r.set(OUT[0], false);
+    r.set(OUT[1], false);
+    await wait(70);
+    assert.equal(r.status()['h/v'].stage, 2);
+    assert.deepEqual(r.writes, [[OUT[0], true], [OUT[1], true]]);
+});
+
+test('ventilation control: option "nicht übernehmen" always restores its own stage', async t => {
+    const r = rig({ id: 'v', type: 'vent', outputs: OUT, ignoreExt: true }, { [OUT[0]]: true, [OUT[1]]: false, [OUT[2]]: false });
+    t.after(() => r.ctl.stop());
+    await wait(80);
+    r.set(OUT[0], false);
+    await wait(70);
+    assert.equal(r.status()['h/v'].stage, 1);
+    assert.deepEqual(r.writes, [[OUT[0], true]]);
 });

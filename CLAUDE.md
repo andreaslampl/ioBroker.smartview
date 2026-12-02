@@ -843,6 +843,11 @@ switches/buttons on them.
   boostoff, arg, pin} -> server `_vent` (tile in view / via link, control right, PIN on outputs[0]; init pinIds adds `_ventPinIds`), broadcast
   {type:'vents', vents, now}. Timers ACTIONS vent stage (value)|off|auto|boost -> main fireOne -> command. app.js ventInfo/ventSheet/refreshVents.
   Not in Lite. Unit + adapter tests, Playwright (scratchpad sv/vent-ui.js). Not yet with the owner's Wernig / sensors.
+- 0.84.1 field: during heat pump defrosting the pump stops -> lock -> off (fine), but the ventilation did not start again when the
+  pump ran again (still within the schedule). Reproduced: contacts switched off from elsewhere (old KNX logic / the unit) slightly
+  BEFORE "pump off" arrived were taken over as mode off. Now external changes are taken over only after `settleMs` 3 s, only while
+  allowed, never within `lockQuietMs` 30 s of a lock change; option `ignoreExt` ("Schalten von außen nicht übernehmen") always
+  restores SmartView's stage; contact writes logged at info. Unit tests (defrost race fails with 0.84.0). Not confirmed in the field.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

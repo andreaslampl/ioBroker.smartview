@@ -351,6 +351,7 @@ const TYPE_FIELDS = {
     ['aqHyst', 'Automatik: Hysterese', 'number', 'Zurückschalten erst so viel unter der Schwelle (Standard 50). Die Automatik wechselt höchstens alle 2 Minuten.'],
     ['boostMin', 'Stoßlüften (Minuten)', 'number', 'Standard 30, danach wieder wie vorher'],
     ['boostStage', 'Stoßlüften mit Stufe', 'number', 'leer = höchste Stufe'],
+    ['ignoreExt', 'Schalten von außen nicht übernehmen', 'check', 'Ohne Haken: schaltet jemand die Kontakte über KNX auf eine Stufe (oder aus), merkt sich SmartView das. Mit Haken stellt SmartView immer seine eigene Stufe wieder her – z. B. wenn eine alte KNX-Logik die Kontakte auch schaltet.'],
   ],
   climate: [
     ['climKind', 'Gerät', 'select:dehum=Luftentfeuchter (Soll in % Luftfeuchte);ac=Klimagerät (Soll in °C)'],
