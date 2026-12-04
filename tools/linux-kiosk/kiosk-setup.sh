@@ -20,7 +20,7 @@ WAKE_DURING_DND="${WAKE_DURING_DND:-1}" # 1 = wake the monitor also during "Nich
 SPK_VOL="${SPK_VOL:-1.0}"       # speaker volume at start (0.0-1.5)
 TOUCH_MATRIX="${TOUCH_MATRIX:-}"    # touch calibration (libinput Calibration Matrix, 9 numbers); empty = none
 SCREEN_OUTPUT="${SCREEN_OUTPUT:-}"  # screen output (e.g. HDMI-2, see xrandr); empty = external screen first, else the first one
-MIC_VOL="${MIC_VOL:-0.8}"       # microphone volume at start (0.0-1.0)
+MIC_VOL="${MIC_VOL:-0.8}"       # microphone volume at start (1.0 = 100 %, above = software gain)
 MIC_BOOST="${MIC_BOOST:-1}"     # ALSA "Mic Boost" step (0-3, each +10 dB; empty = leave as it is) - 3 rauscht stark
 KIOSK_USER=kiosk
 

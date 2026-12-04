@@ -864,7 +864,8 @@ switches/buttons on them.
   `xdotool key ctrl+shift+End` + 0.5 s + dpms force off; presses < 800 ms apart ignored; old "AUS" still handled. Package xdotool.
   Simulated with fake xset/xdotool + fifo (scratchpad tt/). Field, confirmed: works on the owner's LattePanda ("Funktioniert").
   Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
-  owner's mic delivered silence (0.001) - mic / wiring suspected, not solved yet.
+  owner's mic delivered silence (0.001) - mic / wiring suspected. Later the owner fixed the mic: speech RMS 0.012 at 1.0 (silence
+  0.0004); `wpctl set-volume <source> 2.5` -> RMS 0.10, peak 0.73 -> MIC_VOL '2.5' (USB card has no boost control). Call test pending.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

@@ -83,7 +83,8 @@ dafür erscheint eine **Bildschirmtastatur** (ab SmartView 0.67.2). Danach bleib
     ein knappes Netzteil kann den Touch-PC abschalten (so beim Besitzer passiert). Dafür einmal das Skript aktualisieren.
   - `WAKE_DURING_DND` – `1` = auch bei „Nicht stören“ wecken (Bild ohne Klingelton)
   - `SPK_VOL` – Lautsprecher beim Start (`1.0` = 100 %)
-  - `MIC_VOL` – Mikrofon beim Start (`0.8` = 80 %)
+  - `MIC_VOL` – Mikrofon beim Start (`0.8` = 80 %); Werte über `1.0` verstärken per Software (z. B. `2.5` für ein leises
+    Mikro an einer USB-Soundkarte ohne Boost-Regler – Höchstwert der Probeaufnahme unter 0.9 halten)
   - `MIC_BOOST` – Mikrofon-Vorverstärkung `0`–`3` (je +10 dB). Rauscht es stark, kleiner stellen; zu leise: größer.
     Leer lassen = nicht verändern.
 - Aus der Ferne (z. B. Windows-Eingabeaufforderung): `ssh admin@smartview-touch` (bzw. die IP), dann `sudo -i`
