@@ -14,6 +14,9 @@ const Screen = (() => {
   try {
     const q = new URLSearchParams(location.search).get('wakelock');
     if (q === '0' || q === '1') localStorage.setItem(LOCKKEY, q === '0' ? 'no' : 'yes');
+    // Linux kiosk: black screen after the same minutes as its monitor-off (so a touch on the dark monitor only wakes)
+    const m = new URLSearchParams(location.search).get('screenoff');
+    if (m !== null && /^\d{1,3}$/.test(m)) localStorage.setItem('sv.screenOff', String(Number(m)));
   } catch (e) {
     // ignore
   }
@@ -236,5 +239,10 @@ const Screen = (() => {
     box.append(b, keep, now);
   }
 
-  return { ring, wake, off, menuItems, fullscreen };
+  /** black screen shown (the next touch only wakes) */
+  function isOff() {
+    return Boolean(blank);
+  }
+
+  return { ring, wake, off, isOff, menuItems, fullscreen };
 })();

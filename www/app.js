@@ -4150,6 +4150,35 @@ async function start() {
     closeSheet();
     render();
   });
+  // hardware home button (LattePanda: its Arduino as USB keyboard, tools/linux-kiosk/home-taste): short press = Home key ->
+  // screen dark: only wake; else close the sheet and show the first page. Long press = Ctrl+Shift+End -> screen dark
+  // (the next touch only wakes). Not while typing or editing.
+  document.addEventListener('keydown', e => {
+    const home = (e.key === 'Home' || e.key === 'BrowserHome') && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
+    const dark = e.key === 'End' && e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
+    if ((!home && !dark) || SV.editing) return;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    if (dark) {
+      if (typeof Screen !== 'undefined') Screen.off();
+      return;
+    }
+    if (typeof Screen !== 'undefined' && Screen.isOff()) {
+      Screen.wake();
+      return;
+    }
+    closeSheet();
+    // a camera opened by hand (never the ringing doorbell or a call)
+    if (SV.cam && !SV.cam.ring) closeCam();
+    // menus, dialogs, message list; a PIN pad is cancelled the normal way (its background click)
+    for (const ov of document.querySelectorAll('.overlay')) {
+      if (ov.classList.contains('pinov')) ov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      else ov.remove();
+    }
+    const l = layout();
+    const first = l && (l.pages.find(p => !p.hidden) || l.pages[0]);
+    if (first && currentPage() !== first) location.hash = encodeURIComponent(first.id);
+  });
   let lastDev = device();
   let lastNarrow = null;
   window.addEventListener('resize', () => {

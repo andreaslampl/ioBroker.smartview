@@ -76,11 +76,11 @@ dafür erscheint eine **Bildschirmtastatur** (ab SmartView 0.67.2). Danach bleib
 - Einstellungen ändern: an der Tastatur **Strg+Alt+F2**, anmelden, `sudo -i`, `nano /etc/smartview-kiosk.conf`, speichern,
   `reboot`. Zurück zu SmartView: **Strg+Alt+F1**.
   - `SCREEN_OFF_MIN` – Monitor aus nach so vielen Minuten ohne Berühren (`0` = nie). Antippen oder Klingeln weckt ihn.
-    **Wichtig (ab SmartView 0.74.2):** Im SmartView-Menü (⚙) auf dem Touch-PC **„Bildschirm wach halten: nein“** einstellen und
-    **„Bildschirm aus nach“ etwas kürzer** als `SCREEN_OFF_MIN`, z. B. SmartView 1 Min., `SCREEN_OFF_MIN` 2. Dann legt SmartView
-    zuerst das schwarze Bild darüber (die erste Berührung weckt nur, sie schaltet nichts), und danach schaltet Linux den
-    Monitor wirklich aus. Mit „wach halten: ja“ würde der Monitor nie ausgehen, die Hintergrundbeleuchtung liefe rund um die
-    Uhr, und ein knappes Netzteil kann den Touch-PC abschalten (so beim Besitzer passiert).
+    Ab SmartView 0.84.2 stellt das Skript SmartView auf diesem Gerät selbst passend ein (Adresse mit
+    `?wakelock=0&screenoff=<Minuten>`): nach `SCREEN_OFF_MIN` Minuten kommt zuerst SmartViews schwarzes Bild (die erste
+    Berührung weckt nur, sie schaltet nichts), 10 Sekunden später schaltet Linux den Monitor wirklich aus. SmartView hält den
+    Bildschirm dabei nie wach – sonst würde der Monitor nie ausgehen, die Hintergrundbeleuchtung liefe rund um die Uhr, und
+    ein knappes Netzteil kann den Touch-PC abschalten (so beim Besitzer passiert). Dafür einmal das Skript aktualisieren.
   - `WAKE_DURING_DND` – `1` = auch bei „Nicht stören“ wecken (Bild ohne Klingelton)
   - `SPK_VOL` – Lautsprecher beim Start (`1.0` = 100 %)
   - `MIC_VOL` – Mikrofon beim Start (`0.8` = 80 %)
@@ -97,6 +97,35 @@ dafür erscheint eine **Bildschirmtastatur** (ab SmartView 0.67.2). Danach bleib
   Test: `$R pw-record /tmp/test.wav & sleep 5; kill $!` und `$R pw-play /tmp/test.wav`. Passende Werte dann in die
   Einstellungen (oben) eintragen, sonst gelten nach dem Neustart wieder die alten.
 - Zurück zu Windows: einfach die alte SSD wieder einsetzen.
+
+## Home-Taste (LattePanda)
+
+Beim LattePanda (V1) kann eine Taste an den Arduino-Pins **D5** und **GND** angeschlossen werden (kein Widerstand nötig):
+
+- **kurz drücken:** Bildschirm an → zurück zur Startseite von SmartView (offene Fenster gehen zu). Bildschirm aus → nur aufwecken.
+- **lang drücken (2 Sekunden):** Bildschirm aus, Touch gesperrt – die nächste Berührung weckt nur, sie schaltet nichts.
+- Ein Klingeln weckt den Bildschirm wie immer.
+
+Der Arduino-Chip des LattePanda arbeitet dabei als USB-Tastatur. Er braucht einmal das Programm
+`home-taste/home-taste.ino`, das geht direkt am LattePanda, als root (Internet nötig):
+
+```
+curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+arduino-cli lib install Keyboard
+mkdir -p /root/home-taste
+wget -O /root/home-taste/home-taste.ino https://raw.githubusercontent.com/andreaslampl/ioBroker.smartview/main/tools/linux-kiosk/home-taste/home-taste.ino
+arduino-cli board list
+pkill -f smartview-taste
+arduino-cli compile --fqbn arduino:avr:leonardo /root/home-taste
+arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:avr:leonardo /root/home-taste
+reboot
+```
+
+`arduino-cli board list` zeigt den Anschluss des Arduino („Arduino Leonardo“); steht dort nicht `/dev/ttyACM0`, den
+angezeigten Namen bei `upload -p` einsetzen. Vorher das Kiosk-Skript aktualisieren (unten): es startet `smartview-taste`, das
+beim langen Drücken den Monitor sofort ausschaltet (ohne es geht er erst nach `SCREEN_OFF_MIN` aus, schwarz ist er trotzdem).
 
 ## Skript aktualisieren
 

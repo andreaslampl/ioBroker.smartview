@@ -106,7 +106,7 @@ echo "== Benutzer $KIOSK_USER =="
 if ! id "$KIOSK_USER" >/dev/null 2>&1; then
     adduser --disabled-password --gecos "" "$KIOSK_USER"
 fi
-usermod -aG audio,video,input "$KIOSK_USER"
+usermod -aG audio,video,input,dialout "$KIOSK_USER"
 
 echo "== Automatisch anmelden auf Bildschirm 1 =="
 mkdir -p /etc/systemd/system/getty@tty1.service.d
@@ -169,6 +169,28 @@ while true; do
     fi
     was="$ringing"
     sleep 1
+done
+EOF
+
+echo "== Home-Taste (LattePanda, Arduino an D5) =="
+install -m 755 /dev/stdin /usr/local/bin/smartview-taste <<'EOF'
+#!/bin/bash
+# LattePanda home button (SmartView tools/linux-kiosk/home-taste): the Arduino sends the keys itself; on a long press it
+# also writes "AUS" to its USB serial port -> switch the monitor off now (SmartView already shows its black screen).
+while true; do
+    dev=""
+    for d in /dev/serial/by-id/*Arduino* /dev/serial/by-id/*Leonardo* /dev/serial/by-id/*LattePanda*; do
+        if [ -e "$d" ]; then dev="$d"; break; fi
+    done
+    # never 1200 baud: that resets the Leonardo into its boot loader
+    if [ -n "$dev" ] && stty -F "$dev" 9600 raw -echo 2>/dev/null; then
+        while IFS= read -r line; do
+            case "$line" in
+                AUS*) sleep 0.3; xset +dpms 2>/dev/null; xset dpms force off 2>/dev/null ;;
+            esac
+        done <"$dev"
+    fi
+    sleep 10
 done
 EOF
 
@@ -269,11 +291,14 @@ export LANG=de_AT.UTF-8 LANGUAGE=de_AT:de LC_TIME=de_AT.UTF-8
 xset s off
 if [ "${SCREEN_OFF_MIN:-0}" -gt 0 ]; then
     xset +dpms
-    xset dpms 0 0 $((SCREEN_OFF_MIN * 60))
+    # 10 s after SmartView's own black screen (same minutes, see sv_page): a touch on the dark monitor only wakes
+    xset dpms 0 0 $((SCREEN_OFF_MIN * 60 + 10))
 else
+    xset dpms 0 0 0
     xset -dpms
 fi
 /usr/local/bin/smartview-wecker &
+/usr/local/bin/smartview-taste &
 # speaker and microphone: on and loud enough (PipeWire starts with the login)
 ( sleep 5
   wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null; wpctl set-volume @DEFAULT_AUDIO_SINK@ "${SPK_VOL:-1.0}" 2>/dev/null
@@ -314,10 +339,23 @@ esac
 case "$SV_URL" in
     http://*) extra+=("--unsafely-treat-insecure-origin-as-secure=$(printf '%s' "$SV_URL" | sed -E 's#^(http://[^/]+).*#\1#')") ;;
 esac
+# SmartView: black screen after SCREEN_OFF_MIN (first touch only wakes) and no wake lock (it would keep X from switching
+# the monitor off)
+sv_page="$SV_URL"
+if [ "${SCREEN_OFF_MIN:-0}" -gt 0 ]; then
+    q="wakelock=0&screenoff=$SCREEN_OFF_MIN"
+    base="${SV_URL%%#*}"
+    hash=""
+    [ "$base" != "$SV_URL" ] && hash="#${SV_URL#*#}"
+    case "$base" in
+        *\?*) sv_page="$base&$q$hash" ;;
+        *) sv_page="$base?$q$hash" ;;
+    esac
+fi
 prefs="$HOME/.config/${PROFILE:-chromium}/Default/Preferences"
 while true; do
     # smartview-kalibrieren: show the touch calibration page once instead of SmartView
-    page="$SV_URL"
+    page="$sv_page"
     if [ -f /tmp/smartview-kalibrieren ]; then
         rm -f /tmp/smartview-kalibrieren
         page="file:///usr/local/share/smartview-kiosk/kalibrieren.html"

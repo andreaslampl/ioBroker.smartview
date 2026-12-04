@@ -848,6 +848,16 @@ switches/buttons on them.
   BEFORE "pump off" arrived were taken over as mode off. Now external changes are taken over only after `settleMs` 3 s, only while
   allowed, never within `lockQuietMs` 30 s of a lock change; option `ignoreExt` ("Schalten von außen nicht übernehmen") always
   restores SmartView's stage; contact writes logged at info. Unit tests (defrost race fails with 0.84.0). Not confirmed in the field.
+- 0.84.2: owner wired a home button to the LattePanda's Arduino (D5 + GND): short = screen dark -> wake, else start page; long
+  (2 s) = dark + touch locked; a touch on the dark screen only wakes. `tools/linux-kiosk/home-taste/home-taste.ino` (Leonardo as
+  USB keyboard: short = Home, long = Ctrl+Shift+End then "AUS" on the USB serial port); app.js keydown (not in inputs / edit mode):
+  Home -> `Screen.isOff()` ? wake : closeSheet + all `.overlay` (PIN pad cancelled via its background click) + hand-opened camera +
+  first visible page; Ctrl+Shift+End -> `Screen.off()`. screen.js `?screenoff=N` stores the minutes. Kiosk script: `smartview-taste`
+  (reads /dev/serial/by-id/*Arduino*|*Leonardo* at 9600 - never 1200 = boot loader -> `xset dpms force off`), kiosk user in dialout,
+  page URL gets `wakelock=0&screenoff=SCREEN_OFF_MIN`, DPMS = that + 10 s (overlay first, so a DPMS-off touch only wakes; no
+  wake lock = the 22.11. power problem). Playwright (sv/home-key.js); script bash -n + shellcheck; not on the LattePanda yet.
+  Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
+  owner's mic delivered silence (0.001) - mic / wiring suspected, not solved yet.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

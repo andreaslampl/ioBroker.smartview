@@ -840,6 +840,11 @@ Der Wake-Lock braucht eine sichere Verbindung (https, oder http mit dem Edge-Fla
 „unsafely-treat-insecure-origin-as-secure“ wie für das Mikrofon). Am zuverlässigsten: in Windows „Bildschirm
 ausschalten“ auf **Nie** stellen und das Ausschalten SmartView überlassen.
 
+Eine **Hardware-Taste** am Touch-PC geht auch, wenn sie wie eine Tastatur sendet: **Pos1 (Home)** = Bildschirm schwarz →
+aufwecken, sonst offene Fenster schließen und zur Startseite; **Strg+Umschalt+Ende** = Bildschirm jetzt schwarz. Für den
+LattePanda gibt es ein fertiges Arduino-Programm (Taste an D5/GND, kurz/lang drücken), siehe
+`tools/linux-kiosk/ANLEITUNG.md` → „Home-Taste“.
+
 ### Monitor wecken, wenn Windows ihn ausgeschaltet hat
 
 Hat Windows den Monitor schon ausgeschaltet, kann ihn ein Browser nicht mehr einschalten – eine Berührung schon. Das
