@@ -862,7 +862,7 @@ switches/buttons on them.
   off -> on; touch also wakes). Sketch now only writes "TASTE" on the serial port (no keyboard); `smartview-taste` decides by
   `xset q` "Monitor is Off|Standby|Suspend": off -> dpms force on + `xdotool key Home` (SmartView only removes its overlay), on ->
   `xdotool key ctrl+shift+End` + 0.5 s + dpms force off; presses < 800 ms apart ignored; old "AUS" still handled. Package xdotool.
-  Simulated with fake xset/xdotool + fifo (scratchpad tt/); not yet on the LattePanda.
+  Simulated with fake xset/xdotool + fifo (scratchpad tt/). Field, confirmed: works on the owner's LattePanda ("Funktioniert").
   Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
   owner's mic delivered silence (0.001) - mic / wiring suspected, not solved yet.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
