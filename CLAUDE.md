@@ -856,6 +856,8 @@ switches/buttons on them.
   (reads /dev/serial/by-id/*Arduino*|*Leonardo* at 9600 - never 1200 = boot loader -> `xset dpms force off`), kiosk user in dialout,
   page URL gets `wakelock=0&screenoff=SCREEN_OFF_MIN`, DPMS = that + 10 s (overlay first, so a DPMS-off touch only wakes; no
   wake lock = the 22.11. power problem). Playwright (sv/home-key.js); script bash -n + shellcheck; not on the LattePanda yet.
+  Field: the button is also the HDMI board's key - holding it 2 s starts the board's "burn mode" (colour test) -> sketch:
+  double press (400 ms) = screen off, long press off by default (`LONG_MS` 0).
   Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
   owner's mic delivered silence (0.001) - mic / wiring suspected, not solved yet.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.84.2",
+    "version": "0.84.3",
     "news": {
+      "0.84.3": {
+        "en": "LattePanda home button: double press = screen off (holding the button started the HDMI board's burn mode)",
+        "de": "LattePanda-Home-Taste: zweimal drücken = Bildschirm aus (langes Drücken startete den Burn Mode der HDMI-Platine)"
+      },
       "0.84.2": {
         "en": "Hardware home button (e.g. LattePanda with its Arduino as keyboard): Home key = wake or start page, Ctrl+Shift+End = screen dark; Linux kiosk: black screen and monitor-off in step, no wake lock",
         "de": "Hardware-Home-Taste (z. B. LattePanda mit Arduino als Tastatur): Pos1 = aufwecken bzw. Startseite, Strg+Umschalt+Ende = Bildschirm aus; Linux-Kiosk: schwarzes Bild und Monitor-aus gemeinsam, ohne Wach-Sperre"

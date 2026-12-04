@@ -103,7 +103,9 @@ dafür erscheint eine **Bildschirmtastatur** (ab SmartView 0.67.2). Danach bleib
 Beim LattePanda (V1) kann eine Taste an den Arduino-Pins **D5** (oder **A1**) und **GND** angeschlossen werden (kein Widerstand nötig):
 
 - **kurz drücken:** Bildschirm an → zurück zur Startseite von SmartView (offene Fenster gehen zu). Bildschirm aus → nur aufwecken.
-- **lang drücken (2 Sekunden):** Bildschirm aus, Touch gesperrt – die nächste Berührung weckt nur, sie schaltet nichts.
+- **zweimal kurz drücken:** Bildschirm aus, Touch gesperrt – die nächste Berührung weckt nur, sie schaltet nichts.
+  (Lang drücken geht auch: im Programm `LONG_MS = 2000` setzen. Ist die Taste zugleich an der HDMI-Platine des Displays
+  angeschlossen, startet langes Drücken dort aber den „Burn Mode“ mit wechselnden Farben – dann beim Doppeldruck bleiben.)
 - Ein Klingeln weckt den Bildschirm wie immer.
 
 Der Arduino-Chip des LattePanda arbeitet dabei als USB-Tastatur. Er braucht einmal das Programm

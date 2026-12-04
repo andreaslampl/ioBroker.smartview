@@ -4151,7 +4151,7 @@ async function start() {
     render();
   });
   // hardware home button (LattePanda: its Arduino as USB keyboard, tools/linux-kiosk/home-taste): short press = Home key ->
-  // screen dark: only wake; else close the sheet and show the first page. Long press = Ctrl+Shift+End -> screen dark
+  // screen dark: only wake; else close the sheet and show the first page. Double press = Ctrl+Shift+End -> screen dark
   // (the next touch only wakes). Not while typing or editing.
   document.addEventListener('keydown', e => {
     const home = (e.key === 'Home' || e.key === 'BrowserHome') && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
