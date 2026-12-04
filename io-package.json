@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.84.4",
+    "version": "0.84.5",
     "news": {
+            "0.84.5": {
+                "en": "Robot tile: from outside (Tailscale / relay / VPS) the map picture data point is shown instead of the live map page",
+                "de": "Roboter-Kachel: von unterwegs (Tailscale / Relay / VPS) wird das Kartenbild aus dem Datenpunkt statt der Live-Karte gezeigt"
+            },
       "0.84.4": {
         "en": "LattePanda home button: one press switches the monitor off, the next one on again (touch also wakes)",
         "de": "LattePanda-Home-Taste: einmal drücken schaltet den Monitor aus, nochmal wieder ein (Berühren weckt auch)"

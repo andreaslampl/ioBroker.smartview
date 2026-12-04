@@ -894,7 +894,22 @@ function robotMapUrl(t) {
   return (w.secure ? 'https:' : 'http:') + '//' + location.hostname + ':' + w.port + u.slice(4);
 }
 
+function robotMapImage(t) {
+  let v = String(val(t.mapImage) || '');
+  if (v && !/^(data:|https?:)/.test(v)) v = 'data:image/png;base64,' + v;
+  return v;
+}
+
 function robotMap(t) {
+  // from outside (Tailscale / relay / VPS) only SmartView itself is reachable, not the web adapter's map page ->
+  // the map picture from the data point instead (it comes through SmartView)
+  const away = Boolean(SV.me && SV.me.external);
+  if (t.mapMode === 'url' && t.mapUrl && away) {
+    const v = t.mapImage ? robotMapImage(t) : '';
+    return '<div class="robmap">' + (v ? '<img class="robimg" src="' + esc(v) + '" alt="Karte">' : '') +
+      '<p class="hint">' + (v ? 'Von unterwegs: Kartenbild statt Live-Karte (die Live-Karte gibt es nur zu Hause).'
+        : 'Die Live-Karte gibt es nur zu Hause. Für unterwegs in der Kachel ein „Kartenbild (Datenpunkt)“ wählen.') + '</p></div>';
+  }
   if (t.mapMode === 'url' && t.mapUrl) {
     const url = robotMapUrl(t);
     // an http page cannot be shown inside an https page (iPhone app): offer it in its own window
@@ -906,8 +921,7 @@ function robotMap(t) {
       '<a class="btnlink" href="' + esc(url) + '" target="_blank" rel="noopener">Karte groß öffnen</a></div>';
   }
   if (t.mapMode === 'image' && t.mapImage) {
-    let v = String(val(t.mapImage) || '');
-    if (v && !/^(data:|https?:)/.test(v)) v = 'data:image/png;base64,' + v;
+    const v = robotMapImage(t);
     return v ? '<div class="robmap"><img class="robimg" src="' + esc(v) + '" alt="Karte"></div>' : '';
   }
   if (t.mapMode === 'gps' && t.mapImg) {

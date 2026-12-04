@@ -866,6 +866,10 @@ switches/buttons on them.
   Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
   owner's mic delivered silence (0.001) - mic / wiring suspected. Later the owner fixed the mic: speech RMS 0.012 at 1.0 (silence
   0.0004); `wpctl set-volume <source> 2.5` -> RMS 0.10, peak 0.73 -> MIC_VOL '2.5' (USB card has no boost control). Call test pending.
+- 0.84.5: owner asked whether the Dreame map works via Tailscale - no: the live map is the web adapter's page (web.1:8443) in an iframe,
+  funnel / relay only forward SmartView (and proxying the web adapter would expose its socket.io = every data point). app.js
+  `robotMap()`: mapMode url + `SV.me.external` -> picture from `mapImage` (Dreame `<did>.map.maps.<n>.image`, needs canvas in the
+  dreame adapter; mower `<did>.map.mapImage`) + hint, else hint only. Playwright (sv/dreame-away.js: home iframe, away img).
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

@@ -100,7 +100,7 @@ const TYPE_FIELDS = {
     ['dirty', 'Sperrzonen nicht synchron (optional)', 'state-r', 'true = Sperrzonen können gerade nicht umgeschaltet werden (Husqvarna stayOutZones.dirty)'],
     ['mapMode', 'Karte im Bedienfenster', 'select:=automatisch (vom Roboter: Dreame = Kartenseite, Automower = GPS);none=keine;url=Kartenseite eines Adapters (z. B. Dreame);image=Kartenbild aus einem Datenpunkt;gps=GPS-Position auf eigenem Bild (z. B. Automower)'],
     ['mapUrl', 'Kartenseite (Adresse)', 'text', 'Dreame: web:/dreame/?did=<Geräte-ID> (wird mit der Vorlage gesetzt). web:/… = web-Adapter auf dem gleichen Rechner; sonst http(s)://…'],
-    ['mapImage', 'Kartenbild (Datenpunkt)', 'state-r', 'Datenpunkt mit Bild (data:image… / Base64 / Adresse)'],
+    ['mapImage', 'Kartenbild (Datenpunkt)', 'state-r', 'Datenpunkt mit Bild (data:image… / Base64 / Adresse) – bei „Kartenseite“ wird es von unterwegs statt der Live-Karte gezeigt (Dreame: …map.maps.<Nr>.image)'],
     ['lat', 'GPS Breite', 'state-r'],
     ['lon', 'GPS Länge', 'state-r'],
     ['track', 'Spur (Liste der Positionen, optional)', 'state-r', 'Husqvarna: positions.positions'],
