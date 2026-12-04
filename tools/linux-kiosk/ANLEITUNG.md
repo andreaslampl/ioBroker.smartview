@@ -102,13 +102,14 @@ dafür erscheint eine **Bildschirmtastatur** (ab SmartView 0.67.2). Danach bleib
 
 Beim LattePanda (V1) kann eine Taste an den Arduino-Pins **D5** (oder **A1**) und **GND** angeschlossen werden (kein Widerstand nötig):
 
-- **kurz drücken:** Bildschirm an → zurück zur Startseite von SmartView (offene Fenster gehen zu). Bildschirm aus → nur aufwecken.
-- **zweimal kurz drücken:** Bildschirm aus, Touch gesperrt – die nächste Berührung weckt nur, sie schaltet nichts.
-  (Lang drücken geht auch: im Programm `LONG_MS = 2000` setzen. Ist die Taste zugleich an der HDMI-Platine des Displays
-  angeschlossen, startet langes Drücken dort aber den „Burn Mode“ mit wechselnden Farben – dann beim Doppeldruck bleiben.)
+- **einmal drücken, Bildschirm an:** SmartView wird schwarz und der Monitor geht aus.
+- **einmal drücken, Bildschirm aus:** Monitor wieder an.
+- **Touch bei ausgeschaltetem Bildschirm:** weckt ihn auch – die erste Berührung schaltet nichts.
 - Ein Klingeln weckt den Bildschirm wie immer.
 
-Der Arduino-Chip des LattePanda arbeitet dabei als USB-Tastatur. Er braucht einmal das Programm
+Der Arduino-Chip des LattePanda meldet jeden Druck über USB, `smartview-taste` (vom Kiosk-Skript) schaltet dann um.
+Ist die Taste zugleich an der HDMI-Platine des Displays angeschlossen und startet langes Drücken dort den „Burn Mode“
+(Farbtest), diesen im Werksmenü der Platine ausschalten. Der Arduino braucht einmal das Programm
 `home-taste/home-taste.ino`, das geht direkt am LattePanda, als root (Internet nötig):
 
 ```
@@ -126,8 +127,8 @@ reboot
 ```
 
 `arduino-cli board list` zeigt den Anschluss des Arduino („Arduino Leonardo“); steht dort nicht `/dev/ttyACM0`, den
-angezeigten Namen bei `upload -p` einsetzen. Vorher das Kiosk-Skript aktualisieren (unten): es startet `smartview-taste`, das
-beim langen Drücken den Monitor sofort ausschaltet (ohne es geht er erst nach `SCREEN_OFF_MIN` aus, schwarz ist er trotzdem).
+angezeigten Namen bei `upload -p` einsetzen. Vorher das Kiosk-Skript aktualisieren (unten): es installiert `smartview-taste`
+und `xdotool`; ohne sie tut die Taste nichts.
 
 ## Skript aktualisieren
 

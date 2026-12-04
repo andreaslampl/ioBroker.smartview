@@ -858,6 +858,11 @@ switches/buttons on them.
   wake lock = the 22.11. power problem). Playwright (sv/home-key.js); script bash -n + shellcheck; not on the LattePanda yet.
   Field: the button is also the HDMI board's key - holding it 2 s starts the board's "burn mode" (colour test) -> sketch:
   double press (400 ms) = screen off, long press off by default (`LONG_MS` 0).
+  0.84.4: owner switched the burn mode off in the board's factory menu (M.NT68676.3) and wants ONE press = toggle (on -> off,
+  off -> on; touch also wakes). Sketch now only writes "TASTE" on the serial port (no keyboard); `smartview-taste` decides by
+  `xset q` "Monitor is Off|Standby|Suspend": off -> dpms force on + `xdotool key Home` (SmartView only removes its overlay), on ->
+  `xdotool key ctrl+shift+End` + 0.5 s + dpms force off; presses < 800 ms apart ignored; old "AUS" still handled. Package xdotool.
+  Simulated with fake xset/xdotool + fifo (scratchpad tt/); not yet on the LattePanda.
   Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
   owner's mic delivered silence (0.001) - mic / wiring suspected, not solved yet.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).

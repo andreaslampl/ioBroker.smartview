@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.84.3",
+    "version": "0.84.4",
     "news": {
+      "0.84.4": {
+        "en": "LattePanda home button: one press switches the monitor off, the next one on again (touch also wakes)",
+        "de": "LattePanda-Home-Taste: einmal drücken schaltet den Monitor aus, nochmal wieder ein (Berühren weckt auch)"
+      },
       "0.84.3": {
         "en": "LattePanda home button: double press = screen off (holding the button started the HDMI board's burn mode)",
         "de": "LattePanda-Home-Taste: zweimal drücken = Bildschirm aus (langes Drücken startete den Burn Mode der HDMI-Platine)"

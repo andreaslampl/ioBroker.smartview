@@ -73,7 +73,7 @@ export DEBIAN_FRONTEND=noninteractive
 DISTRO="$(. /etc/os-release && echo "${ID:-debian}")"
 apt-get update
 apt-get install -y --no-install-recommends \
-    xserver-xorg xinit x11-xserver-utils xinput fonts-dejavu-core fonts-noto-color-emoji locales \
+    xserver-xorg xinit x11-xserver-utils xinput xdotool fonts-dejavu-core fonts-noto-color-emoji locales \
     pipewire pipewire-pulse wireplumber pipewire-alsa alsa-utils rtkit \
     curl ca-certificates gnupg dbus-user-session \
     unattended-upgrades
@@ -175,8 +175,10 @@ EOF
 echo "== Home-Taste (LattePanda, Arduino an D5) =="
 install -m 755 /dev/stdin /usr/local/bin/smartview-taste <<'EOF'
 #!/bin/bash
-# LattePanda home button (SmartView tools/linux-kiosk/home-taste): the Arduino sends the keys itself; on a long press it
-# also writes "AUS" to its USB serial port -> switch the monitor off now (SmartView already shows its black screen).
+# LattePanda home button (SmartView tools/linux-kiosk/home-taste): the Arduino writes "TASTE" to its USB serial port on
+# every press -> monitor on: SmartView's black screen (Ctrl+Shift+End) + monitor off; monitor off: monitor on + Home key
+# (SmartView only takes its black screen away). "AUS" (older sketch): monitor off.
+last=0
 while true; do
     dev=""
     for d in /dev/serial/by-id/*Arduino* /dev/serial/by-id/*Leonardo* /dev/serial/by-id/*LattePanda*; do
@@ -186,6 +188,20 @@ while true; do
     if [ -n "$dev" ] && stty -F "$dev" 9600 raw -echo 2>/dev/null; then
         while IFS= read -r line; do
             case "$line" in
+                TASTE*)
+                    now=$(date +%s%N)
+                    [ $(( (now - last) / 1000000 )) -lt 800 ] && continue
+                    last=$now
+                    if xset q 2>/dev/null | grep -Eq 'Monitor is (Off|Standby|Suspend)'; then
+                        xset dpms force on 2>/dev/null
+                        sleep 0.3
+                        xdotool key Home 2>/dev/null
+                    else
+                        xdotool key ctrl+shift+End 2>/dev/null
+                        sleep 0.5
+                        xset +dpms 2>/dev/null
+                        xset dpms force off 2>/dev/null
+                    fi ;;
                 AUS*) sleep 0.3; xset +dpms 2>/dev/null; xset dpms force off 2>/dev/null ;;
             esac
         done <"$dev"
