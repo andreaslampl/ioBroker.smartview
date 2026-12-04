@@ -1,12 +1,13 @@
 // SmartView home button for the LattePanda (V1): its Arduino Leonardo (ATmega32u4) acts as a USB keyboard.
-// Button between D5 and GND (no resistor needed, internal pull-up).
+// Button between D5 or A1 and GND (no resistor needed, internal pull-up; both pins are watched).
 //   short press (released before 2 s): Home key -> SmartView wakes a dark screen, else shows the start page
 //   long press (held 2 s):             Ctrl+Shift+End -> SmartView goes dark (the next touch only wakes),
 //                                      then "AUS" over the USB serial port -> smartview-taste switches the monitor off
 // Any key also wakes a monitor that X switched off (DPMS).
 #include <Keyboard.h>
 
-const int PIN = 5;
+const int PINS[] = {5, A1};
+const int NPINS = sizeof(PINS) / sizeof(PINS[0]);
 const unsigned long DEBOUNCE_MS = 40;
 const unsigned long LONG_MS = 2000;
 
@@ -17,13 +18,16 @@ unsigned long downAt = 0;
 bool longDone = false;
 
 void setup() {
-  pinMode(PIN, INPUT_PULLUP);
+  for (int i = 0; i < NPINS; i++) pinMode(PINS[i], INPUT_PULLUP);
   Serial.begin(9600);
   Keyboard.begin();
 }
 
 void loop() {
-  bool now = digitalRead(PIN);
+  bool now = HIGH;
+  for (int i = 0; i < NPINS; i++) {
+    if (digitalRead(PINS[i]) == LOW) now = LOW;
+  }
   if (now != raw) {
     raw = now;
     rawAt = millis();

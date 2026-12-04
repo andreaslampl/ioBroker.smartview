@@ -848,7 +848,7 @@ switches/buttons on them.
   BEFORE "pump off" arrived were taken over as mode off. Now external changes are taken over only after `settleMs` 3 s, only while
   allowed, never within `lockQuietMs` 30 s of a lock change; option `ignoreExt` ("Schalten von außen nicht übernehmen") always
   restores SmartView's stage; contact writes logged at info. Unit tests (defrost race fails with 0.84.0). Not confirmed in the field.
-- 0.84.2: owner wired a home button to the LattePanda's Arduino (D5 + GND): short = screen dark -> wake, else start page; long
+- 0.84.2: owner wired a home button to the LattePanda's Arduino (said D5 + GND; the pin finder showed A1 - sketch watches both): short = screen dark -> wake, else start page; long
   (2 s) = dark + touch locked; a touch on the dark screen only wakes. `tools/linux-kiosk/home-taste/home-taste.ino` (Leonardo as
   USB keyboard: short = Home, long = Ctrl+Shift+End then "AUS" on the USB serial port); app.js keydown (not in inputs / edit mode):
   Home -> `Screen.isOff()` ? wake : closeSheet + all `.overlay` (PIN pad cancelled via its background click) + hand-opened camera +

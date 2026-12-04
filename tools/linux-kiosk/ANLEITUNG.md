@@ -100,7 +100,7 @@ dafür erscheint eine **Bildschirmtastatur** (ab SmartView 0.67.2). Danach bleib
 
 ## Home-Taste (LattePanda)
 
-Beim LattePanda (V1) kann eine Taste an den Arduino-Pins **D5** und **GND** angeschlossen werden (kein Widerstand nötig):
+Beim LattePanda (V1) kann eine Taste an den Arduino-Pins **D5** (oder **A1**) und **GND** angeschlossen werden (kein Widerstand nötig):
 
 - **kurz drücken:** Bildschirm an → zurück zur Startseite von SmartView (offene Fenster gehen zu). Bildschirm aus → nur aufwecken.
 - **lang drücken (2 Sekunden):** Bildschirm aus, Touch gesperrt – die nächste Berührung weckt nur, sie schaltet nichts.
