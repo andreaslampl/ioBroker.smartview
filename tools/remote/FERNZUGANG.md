@@ -38,6 +38,22 @@ unter **Menü → Fernzugang** (nur für Administratoren, nur im Heimnetz).
    Tailscale-Verwaltung HTTPS / Funnel erlauben, dann „Erneut versuchen“.
 4. Fertig: Die Adresse (mit QR-Code) am Handy öffnen und als Web-App auf den Home-Bildschirm legen.
 
+**Firewall daheim (z. B. FortiGate):** Der ioBroker braucht nur **ausgehend** TCP 443, UDP 3478 und UDP 41641 – Ziel
+**all**, nicht nur `*.tailscale.com`: Tailscale holt das HTTPS-Zertifikat bei Let's Encrypt, und ein Wildcard-Eintrag
+kennt nur Adressen, die die Firewall in DNS-Antworten gesehen hat (oft leer oder veraltet). Eingehend muss nichts offen sein.
+
+**Adresse geht nicht, obwohl `tailscale funnel status` „Funnel on“ zeigt?** Am ioBroker:
+```
+tailscale status
+sudo tailscale netcheck
+```
+- „Health check: could not connect to the '…' relay server“ → über diesen Server kommen die Zugriffe herein. Steht dort
+  ein weit entfernter Server (z. B. São Paulo), blockt die Firewall ihn oft per Ländersperre und Tailscale hat ihn gewählt,
+  weil UDP 3478 zu war. UDP 3478 erlauben; einzelne Server schaltet man in der Tailscale-Verwaltung (Access controls)
+  ab, z. B. `"derpMap": {"Regions": {"11": null}},` (11 = São Paulo).
+- „Fetching TLS certificate via ACME“ bleibt stehen → Let's Encrypt (`acme-v02.api.letsencrypt.org`, TCP 443) ist gesperrt.
+- Implicit-Deny-Blocks protokolliert eine FortiGate nur mit „Log Violation Traffic“.
+
 Grenzen: Funnel leitet nur TCP weiter – zum **Sprechen** mit der Sprechanlage von unterwegs braucht es zusätzlich einen
 TURN-Server (siehe unten). Klingel-Anzeige, Bild und Tür öffnen gehen auch ohne. Die Bandbreite ist begrenzt.
 

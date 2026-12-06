@@ -874,6 +874,11 @@ switches/buttons on them.
   dreame adapter; mower `<did>.map.mapImage`) + hint, else hint only. Playwright (sv/dreame-away.js: home iframe, away img).
   Field: owner set up Tailscale Funnel with FortiGate rules for the ioBroker host (wildcard FQDN *.tailscale.com TCP 443, UDP
   3478 + 41641 to all; wildcard needs the host's DNS through the FortiGate) -> "Perfekt Funktioniert" (remote access via Tailscale).
+- Tailscale field (6.12.): funnel URL stopped working although "Funnel on" and 127.0.0.1:8111 answered 200. Cause: FortiGate rule
+  with wildcard FQDN *.tailscale.com (ioBroker used an external DNS, so the wildcard was empty / stale): netcheck UDP false,
+  home DERP fell to São Paulo (geo-blocked, timeout), later Frankfurt + Let's Encrypt (funnel cert) timed out too. Fixed by rule
+  ioBroker -> all, TCP 443 + UDP 3478 + 41641; ioBroker DNS set to the Forti via netplan (dhcp4-overrides use-dns false);
+  tailnet policy `"derpMap": {"Regions": {"11": null}}`. FERNZUGANG.md has a troubleshooting section now.
 - 0.85.0: owner asked to show energie 0.10.0's billing year in the energy tile -> energy `show` 'bill' + section at the bottom of
   `energySheet()` (only when live.bill exists); app.js `billHtml(b, big)` (% over/under plan, bar used vs. expected marker, projection,
   money from live.bill.result). Playwright (sv/bill-ui.js, fake energie.0.live).
