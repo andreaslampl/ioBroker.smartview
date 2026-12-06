@@ -893,6 +893,12 @@ switches/buttons on them.
   thunder. Data CC BY 4.0 -> "Wetterdaten: Open-Meteo.com" in the sheet. ioBroker must reach api.open-meteo.com (FortiGate).
   Unit + adapter test (test/fake-weather.js), Playwright (scratchpad sv/wx-ui.js). Not yet with the real API (not reachable
   from the build environment - answer shape from the Open-Meteo docs).
+- 0.87.0: owner asked for the tile label outside as an option -> layout `labelOut` (settings "Beschriftung über den Kacheln") +
+  tile `labelPos` '' | out | in (tile dialog, not on plan pages; in reflogic OWN). app.js `labelOut(t)`, `fillTile()` wraps
+  `fillTileInner()`: `loTile` makes `tlabel()` / inner name lines empty, `outLabel()` keeps `.olbl` as first child; CSS `.tile.lout`
+  (margin-top --lo 22px, overflow visible + clip-path inset so content stays clipped), `sizeTile()` adds --lo per extra row.
+  Found on the way: `.grid.free > .tile` fixed height also cut weather / waste / appliances (now excluded like windows).
+  Playwright (scratchpad sv/lo-ui.js: normal, free, phone).
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

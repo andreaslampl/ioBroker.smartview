@@ -159,6 +159,11 @@ html[data-theme="light"] #editBar { background: #fff1c7; color: #6b4e00; }
 .tile.heading { grid-column: 1 / -1; height: auto; background: none; border: none; padding: 10px 4px 0; font-size: 18px; font-weight: 600; color: var(--muted); }
 .grid > .tile.heading:first-child { padding-top: 0; }
 .tile.tap { cursor: pointer; }
+/* label above the tile (settings "Beschriftung über den Kacheln" / tile option); content still clipped to the tile */
+.grid { --lo: 22px; }
+.tile.lout { margin-top: var(--lo); overflow: visible; clip-path: inset(calc(-1 * var(--lo) - 2px) -2px -2px -2px); }
+.tile.lout > .olbl { position: absolute; left: 4px; right: 4px; top: calc(-1 * var(--lo) - 1px); height: var(--lo); line-height: var(--lo); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.tile.lout.camera img { border-radius: calc(var(--radius) - 1px); }
 .tile.tap:active { transform: scale(.98); }
 .tile.on { background: var(--tileOn); border-color: transparent; }
 .tile.on .tic { color: var(--on); }
@@ -565,7 +570,7 @@ html[data-theme="light"] .wxi.k-night { color: #5a63b8; }
 .grid.fit { --th: 150px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); max-width: none; }
 .grid.free { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); grid-auto-rows: minmax(var(--th), auto); }
 .grid.free > .tile { max-width: none; }
-.grid.free > .tile:not(.size-l):not(.html):not(.windows):not(.energy) { height: var(--th); }
+.grid.free > .tile:not(.size-l):not(.html):not(.windows):not(.energy):not(.waste):not(.appliances):not(.weather) { height: var(--th); }
 .grid.free > .cell { border: 2px dashed var(--line); border-radius: var(--radius); min-height: var(--th); opacity: .45; }
 .grid.free > .cell.over, .grid.free > .tile.over { opacity: 1; border-color: var(--accent); outline: 2px solid var(--accent); }
 .tile.energy.eonly { max-width: none; }

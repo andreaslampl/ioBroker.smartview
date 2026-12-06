@@ -7,7 +7,7 @@
  */
 (function (root) {
   // what the link keeps of its own
-  const OWN = ['id', 'x', 'y', 'gx', 'gy', 'sw', 'sh', 'size', 'device', 'layer', 'rotate'];
+  const OWN = ['id', 'x', 'y', 'gx', 'gy', 'sw', 'sh', 'size', 'device', 'layer', 'rotate', 'labelPos'];
 
   function find(layout, key) {
     const [pageId, tileId] = String(key || '').split('/');

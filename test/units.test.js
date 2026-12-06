@@ -748,3 +748,17 @@ test('history: instance choice and conversion', () => {
     assert.deepEqual(History.points([{ val: 'x', ts: 5 }, { val: 1.23456, ts: 4 }], false, 0, 10), [[4, 1.235]]);
     assert.deepEqual(History.chartSeries({ type: 'switch', state: 'a' }), []);
 });
+
+test('layout: label above the tiles (global) and per tile, links keep their own', () => {
+    const RefLogic = require('../www/reflogic');
+    const l = cleanLayout({ labelOut: 1, pages: [{ id: 'a', name: 'A', tiles: [
+        { id: 'x', type: 'switch', label: 'Licht', state: 'k.0.a', labelPos: 'in' },
+        { id: 'y', type: 'switch', label: 'Licht 2', state: 'k.0.b', labelPos: 'oben' },
+        { id: 'r', type: 'ref', ref: 'a/x', labelPos: 'out' },
+    ] }] });
+    assert.equal(l.labelOut, true);
+    assert.equal(l.pages[0].tiles[0].labelPos, 'in');
+    assert.equal(l.pages[0].tiles[1].labelPos, undefined);
+    assert.equal(RefLogic.resolve(l.pages[0].tiles[2], l).labelPos, 'out');
+    assert.equal(cleanLayout({ pages: [] }).labelOut, false);
+});

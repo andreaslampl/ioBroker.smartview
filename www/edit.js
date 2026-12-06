@@ -2131,6 +2131,10 @@ const Editor = (() => {
       if (t.type !== 'heading') {
         const pick = iconField(body, t.icon || DEFAULT_ICON[t.type], name => (t.icon = name));
         // rotate the symbol (preview in the symbol list)
+        if (page.type !== 'plan') {
+          const lp = field(body, 'Beschriftung', select([['', 'wie in den Einstellungen (' + (SV.draft.labelOut ? 'über der Kachel' : 'in der Kachel') + ')'], ['out', 'über der Kachel (außerhalb)'], ['in', 'in der Kachel']], t.labelPos || ''));
+          inputs.labelPos = { type: 'custom', get: () => lp.value || undefined };
+        }
         const rot = field(body, 'Symbol drehen', select([0, 45, 90, 135, 180, 225, 270, 315].map(d => [String(d), d + '°']), String(t.rotate || 0)));
         const show = () => pick.style.setProperty('--rot', rot.value + 'deg');
         rot.addEventListener('change', show);
@@ -2900,6 +2904,12 @@ const Editor = (() => {
     body.appendChild(h0);
     const showDate = check('Datum in der Kopfzeile anzeigen (Touch-PC)', l.showDate);
     body.appendChild(showDate);
+    const labelOut = check('Beschriftung über den Kacheln (außerhalb)', l.labelOut);
+    body.appendChild(labelOut);
+    const loHelp = document.createElement('div');
+    loHelp.className = 'help';
+    loHelp.textContent = 'Der Name steht dann über der Kachel statt darin. Pro Kachel kann man es im Kachel-Dialog anders einstellen.';
+    body.appendChild(loHelp);
     const header = headerField(body, l.header || []);
     // brightness sensor for the time switches (dusk / dawn)
     const tw = l.twilight || { state: '', dark: 20, bright: 50, delay: 5 };
@@ -3176,6 +3186,7 @@ const Editor = (() => {
       l.title = title.value.trim() || 'SmartView';
       l.theme = theme.value;
       l.showDate = showDate.input.checked;
+      l.labelOut = labelOut.input.checked;
       l.header = header.get();
       l.hideNav = hideNav.input.checked;
       l.side = {

@@ -1151,7 +1151,7 @@ function wasteHtml(t, pageId, full) {
     day.items.map(it => '<span class="wbin"><i style="background:' + it.kind.color + '"></i>' + esc(it.title) +
       (multi && it.source ? ' <small>' + esc(it.source) + '</small>' : '') + '</span>').join('') + '</span></div>';
   const list = full ? days : days.slice(0, 6);
-  return '<div class="whead">' + tileIc(t) + '<span class="grow">' + esc(t.label || 'Müllabfuhr') + '</span>' +
+  return '<div class="whead">' + tileIc(t) + '<span class="grow">' + esc(full ? t.label || 'Müllabfuhr' : tlabel(t, 'Müllabfuhr')) + '</span>' +
     '<span class="wsum' + (soon ? ' onc' : d && d.error && !first ? ' bad' : '') + '">' + esc(sum) + '</span></div>' +
     (list.length ? '<div class="wastelist">' + list.map(row).join('') + '</div>' : '') +
     (d && d.error ? '<div class="wasteerr">⚠ ' + esc(d.error) + '</div>' : '') +
@@ -1214,7 +1214,7 @@ function weatherHead(t, d) {
   return '<div class="wxhead">' + (n ? wxIcon(n.code, n.day, 'big') : '<span class="wxi big">' + tileIc(t) + '</span>') +
     '<div class="wxmain"><div class="wxtemp">' + (temp === null ? '–' : WeatherLogic.num(temp, 1)) + '<small>°C</small></div>' +
     '<div class="wxtext">' + esc(line) + '</div></div>' +
-    '<div class="wxplace"><span>' + esc(t.label || t.place || 'Wetter') + '</span>' +
+    '<div class="wxplace"><span>' + esc(loTile === t ? t.place || '' : t.label || t.place || 'Wetter') + '</span>' +
     (today ? '<span class="wxmm"><b>' + wxDeg(today.max) + '</b> ' + wxDeg(today.min) + '</span>' : '') + '</div></div>';
 }
 
@@ -1335,7 +1335,7 @@ function appliancesHtml(t, pageId) {
       '<span class="wic">' + icon(e.d.icon || 'washer') + '</span><span class="wname">' + esc(e.d.label || 'Gerät') + '</span>' +
       '<span class="wst">' + esc(text) + (detail ? ' <small>' + esc(detail) + '</small>' : '') + '</span></div>';
   };
-  return '<div class="whead">' + tileIc(t) + '<span class="grow">' + esc(t.label || 'Haushaltsgeräte') + '</span>' +
+  return '<div class="whead">' + tileIc(t) + '<span class="grow">' + esc(tlabel(t, 'Haushaltsgeräte')) + '</span>' +
     '<span class="wsum' + (done ? ' warn' : run ? ' onc' : '') + '">' + esc(sum) + '</span></div>' +
     (list.length ? '<div class="wlist">' + list.map(row).join('') + '</div>' : '');
 }
@@ -1412,7 +1412,7 @@ function windowsHtml(t) {
       '<span class="wname">' + esc(e.label) + (e.detail ? '<small class="wdetail">' + esc(e.detail) + '</small>' : '') + '</span>' +
       '<span class="wst">' + esc(st) + (e.ts && e.status !== 'unknown' ? ' <small>' + (long ? '⚠ ' : '') + 'seit ' + since(e.ts) + '</small>' : '') + '</span></div>';
   };
-  return '<div class="whead">' + tileIc(t) + '<span class="grow">' + esc(t.label || 'Fenster') + '</span>' +
+  return '<div class="whead">' + tileIc(t) + '<span class="grow">' + esc(tlabel(t, 'Fenster')) + '</span>' +
     (warn ? '<span class="wwarn">' + esc(t.warnText || 'Achtung') + '</span>' : '') +
     '<span class="wsum' + (open ? (calm ? ' onc' : ' bad') : tilt ? ' warn' : '') + '">' + esc(sum) + '</span></div>' +
     (entries.length ? '<div class="wlist">' + entries.map(row).join('') + '</div>' : '');
@@ -2062,7 +2062,8 @@ const AUTO_H = ['html', 'windows', 'appliances', 'waste', 'weather', 'energy', '
 function sizeTile(el, t, w, h, withRow) {
   el.style.gridColumn = (withRow ? t.gx + ' / ' : '') + 'span ' + w;
   if (withRow || t.sh) el.style.gridRow = (withRow ? t.gy + ' / ' : '') + 'span ' + h;
-  const px = 'calc(' + h + ' * var(--th) + ' + (h - 1) + ' * var(--gap))';
+  // label above the tile: every row it spans is that much taller (the label stays above the first row only)
+  const px = 'calc(' + h + ' * var(--th) + ' + (h - 1) + ' * (var(--gap)' + (labelOut(t) ? ' + var(--lo)' : '') + '))';
   // a content tile with its own height keeps exactly that height (content scrolls / the flow is scaled) - otherwise a
   // taller content would stretch the rows and pull the tiles beside it apart; a plan tile is fitted into it
   el.classList.toggle('fixh', Boolean(AUTO_H.includes(t.type) && t.sh));
@@ -2631,7 +2632,50 @@ function tileTap(t) {
   if (t.type === 'blind' || t.type === 'gate' || t.type === 'thermostat' || t.type === 'value' || t.type === 'wallbox' || t.type === 'alarm' || t.type === 'radio' || t.type === 'climate' || t.type === 'contact' || t.type === 'leave' || t.type === 'arrive' || t.type === 'fire' || t.type === 'color' || t.type === 'vent' || t.type === 'robot' || t.type === 'car' || t.type === 'firedet') return openSheet(t);
 }
 
+// ---------------- label above the tile (layout.labelOut / tile labelPos) ----------------
+
+/** tile currently drawn with its label outside: its inner name lines stay empty */
+let loTile = null;
+
+function labelOut(t) {
+  if (!t || t.type === 'heading') return false;
+  const l = layout();
+  return t.labelPos === 'out' || (t.labelPos !== 'in' && Boolean(l && l.labelOut));
+}
+
+/** name inside the tile ('' while it is shown above) */
+function tlabel(t, def) {
+  return loTile === t ? '' : t.label || def || '';
+}
+
+/** the name above the tile (kept as first child, the tile's content is redrawn below it) */
+function outLabel(el, t) {
+  const on = labelOut(t);
+  el.classList.toggle('lout', on);
+  let o = el.querySelector(':scope > .olbl');
+  if (!on) {
+    if (o) o.remove();
+    return;
+  }
+  if (!o) {
+    o = document.createElement('div');
+    o.className = 'olbl';
+  }
+  if (el.firstChild !== o) el.prepend(o);
+  o.textContent = t.label || '';
+}
+
 function fillTile(el, t) {
+  loTile = labelOut(t) ? t : null;
+  try {
+    fillTileInner(el, t);
+  } finally {
+    loTile = null;
+  }
+  outLabel(el, t);
+}
+
+function fillTileInner(el, t) {
   if (t.type === 'energy') return energyTile(el, t);
   if (t.type === 'chart') return chartTile(el, t);
   if (t.type === 'planview') return planTile(el, t);
@@ -2644,7 +2688,7 @@ function fillTile(el, t) {
   el.classList.toggle('detoff', stt === 'detoff');
   el.classList.toggle('missing', missing(t));
   el.classList.toggle('tap', !['heading', 'html', 'windows', 'appliances'].includes(t.type) && !(t.type === 'planview' && !t.openPlan));
-  const label = '<div class="lbl">' + esc(t.label || '') + '</div>';
+  const label = '<div class="lbl">' + esc(tlabel(t)) + '</div>';
   const ic = '<span class="tic">' + tileIc(t) + '</span>';
   let html = '';
   switch (t.type) {
@@ -2675,7 +2719,7 @@ function fillTile(el, t) {
       const r = robotInfo(t);
       // small tile: status at the top, name + battery below, buttons at the bottom
       html = '<div class="row1">' + ic + '<span class="tval' + (r.error ? ' bad' : '') + '">' + esc(r.line) + '</span></div>' +
-        '<div class="lbl">' + esc(t.label || '') + (r.battery !== null ? ' · ' + r.battery + ' %' : '') + '</div>' + robotButtons(t, r);
+        '<div class="lbl">' + esc(tlabel(t)) + (r.battery !== null ? (tlabel(t) ? ' · ' : '') + r.battery + ' %' : '') + '</div>' + robotButtons(t, r);
       break;
     }
     case 'vent': {
@@ -2726,7 +2770,7 @@ function fillTile(el, t) {
     case 'ref': {
       // edit mode (or the original is gone): a placeholder with the original's name
       const o = RefLogic.find(layout(), t.ref);
-      html = '<div class="row1">' + ic + '<span class="tval">↪</span></div><div class="lbl">' + esc(t.label || (o ? o.label || o.type : '')) + '</div>' +
+      html = '<div class="row1">' + ic + '<span class="tval">↪</span></div><div class="lbl">' + esc(loTile === t ? '' : t.label || (o ? o.label || o.type : '')) + '</div>' +
         '<div class="tsub">' + (o ? 'Verknüpfung' : 'Original fehlt') + '</div>';
       break;
     }
@@ -2783,17 +2827,17 @@ function fillTile(el, t) {
       break;
     }
     case 'camera':
-      html = (t.camera ? '<img class="camimg" alt="" data-cam="' + esc(t.camera) + '">' : '<div class="planempty">Keine Kamera gewählt</div>') + '<span class="camlbl">' + esc(t.label || '') + '</span>';
+      html = (t.camera ? '<img class="camimg" alt="" data-cam="' + esc(t.camera) + '">' : '<div class="planempty">Keine Kamera gewählt</div>') + '<span class="camlbl">' + esc(tlabel(t)) + '</span>';
       break;
     case 'link':
       html = '<div class="row1">' + ic + '</div>' + label;
       break;
     case 'page':
       // menu button: name top left, large symbol bottom right
-      html = '<div class="pname">' + esc(t.label || pageName(t.target)) + '</div><span class="pic">' + icon(t.icon || pageIcon(t.target)) + '</span>';
+      html = '<div class="pname">' + esc(loTile === t ? '' : t.label || pageName(t.target)) + '</div><span class="pic">' + icon(t.icon || pageIcon(t.target)) + '</span>';
       break;
     case 'html':
-      html = (t.label ? '<div class="hlabel">' + esc(t.label) + '</div>' : '') + '<div class="htmlhost"></div>';
+      html = (tlabel(t) ? '<div class="hlabel">' + esc(t.label) + '</div>' : '') + '<div class="htmlhost"></div>';
       break;
     case 'windows':
       html = windowsHtml(t);
@@ -2813,7 +2857,7 @@ function fillTile(el, t) {
         const f = fmt({ decimals: rows[0].decimals, unit: rows[0].unit }, rows[0].state);
         html = '<div class="row1">' + ic + '</div><div class="big">' + esc(f.text) + (f.unit ? '<small>' + esc(f.unit) + '</small>' : '') + '</div>' + label;
       } else {
-        html = '<div class="mhead">' + ic + '<span class="mlabel">' + esc(t.label || '') + '</span></div><div class="mrows">' + rows.map(r => {
+        html = '<div class="mhead">' + ic + '<span class="mlabel">' + esc(tlabel(t)) + '</span></div><div class="mrows">' + rows.map(r => {
           const f = fmt({ decimals: r.decimals, unit: r.unit }, r.state);
           return '<div class="mrow"><span>' + esc(r.label) + '</span><b>' + esc(f.text) + (f.unit ? ' ' + esc(f.unit) : '') + '</b></div>';
         }).join('') + '</div>';
@@ -3145,7 +3189,7 @@ function planZoom(page) {
 function planTile(el, t) {
   el.classList.add('planview', 'tap');
   const page = layout().pages.find(p => p.id === t.target && p.type === 'plan');
-  el.innerHTML = (t.label || page ? '<div class="hlabel">' + esc(t.label || page.name) + '</div>' : '') + '<div class="pvbox"></div>';
+  el.innerHTML = (loTile !== t && (t.label || page) ? '<div class="hlabel">' + esc(t.label || page.name) + '</div>' : '') + '<div class="pvbox"></div>';
   const box = el.querySelector('.pvbox');
   if (!page || !page.image) {
     box.innerHTML = '<div class="planempty">' + (page ? 'Diese Grundriss-Seite hat noch kein Bild.' : 'Grundriss-Seite wählen (✎ → Kachel)') + '</div>';
@@ -3432,7 +3476,7 @@ function energyTile(el, t) {
   if (!el._ef || !el.contains(el._ef.box)) {
     // parts: flow (flow, stats), today's values (stats, today), day chart (chart)
     const parts = (show === 'flow' || show === 'stats' ? '<div class="eflow"></div>' : '') + (show === 'stats' || show === 'today' ? '<div class="estats"></div>' : '') + (show === 'chart' ? '<div class="echart"></div>' : '') + (show === 'bill' ? '<div class="ebillbox"></div>' : '');
-    el.innerHTML = (t.label ? '<div class="hlabel">' + esc(t.label) + '</div>' : '') + (t.instance ? parts : '<div class="planempty">Keine Energie-Instanz gewählt</div>');
+    el.innerHTML = (tlabel(t) ? '<div class="hlabel">' + esc(t.label) + '</div>' : '') + (t.instance ? parts : '<div class="planempty">Keine Energie-Instanz gewählt</div>');
     const box = el.querySelector('.eflow, .estats, .echart, .ebillbox');
     el._ef = { box, flow: el.querySelector('.eflow') ? EnergyView.flow(el.querySelector('.eflow')) : null, chartAt: 0 };
   }
@@ -3533,7 +3577,7 @@ function chartTile(el, t) {
   el.classList.add('chart', 'tap');
   if (el.classList.contains('lrow')) el.classList.add('htmlrow');
   if (!el._ch || !el.contains(el._ch.box)) {
-    el.innerHTML = (t.label ? '<div class="hlabel">' + esc(t.label) + ' <small>' + esc(ChartView.rangeText(t.hours || 24)) + '</small></div>' : '') + '<div class="chbox"></div>';
+    el.innerHTML = (tlabel(t) ? '<div class="hlabel">' + esc(t.label) + ' <small>' + esc(ChartView.rangeText(t.hours || 24)) + '</small></div>' : '') + '<div class="chbox"></div>';
     el._ch = { box: el.querySelector('.chbox'), at: 0, data: null };
   }
   dragHandle(el);

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.86.0",
+    "version": "0.87.0",
     "news": {
+      "0.87.0": {
+        "en": "Option: tile labels above the tiles (all tiles in the settings, or per tile); weather / waste / appliances tiles no longer cut off on free pages",
+        "de": "Option: Beschriftung über den Kacheln (alle in den Einstellungen oder pro Kachel); Wetter-, Müll- und Geräte-Kachel auf frei angeordneten Seiten nicht mehr abgeschnitten"
+      },
       "0.86.0": {
         "en": "New tile: weather forecast (Open-Meteo, place search, next days, 24 hours, 7 days)",
         "de": "Neue Kachel: Wetter-Vorhersage (Open-Meteo, Ortssuche, nächste Tage, 24 Stunden, 7 Tage)"
