@@ -3321,7 +3321,7 @@ function energyTile(el, t) {
   }
   const bb = el.querySelector('.ebillbox');
   if (bb && d) {
-    const h = billHtml(d.bill) || '<p class="muted">Jahresabrechnung ist im energie-Adapter nicht eingeschaltet (ab Version 0.10.0, Reiter „Jahresabrechnung“).</p>';
+    const h = billHtml(d.bill) || '<p class="muted">Keine Jahresabrechnung vom energie-Adapter: Reiter „Jahresabrechnung“ anhaken und Beginn (z. B. 01.03.) und Prognose in kWh eintragen (ab energie 0.10.0; was fehlt, steht im Log von energie).</p>';
     if (bb._h !== h) bb.innerHTML = bb._h = h;
   }
   // today's curve: new 5-minute values, so reload every 5 minutes at most
