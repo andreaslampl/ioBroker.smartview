@@ -68,6 +68,7 @@ ausschalten.
 | Luftentfeuchter / Klimagerät | Ein/Aus, optional Sollwert, Ist-Feuchte / -Temperatur, Betriebsart, Lüfter, Störung / Tank voll | antippen = Ein/Aus, Soll − / +, Betriebsart, Lüfter, Zeitschaltuhr |
 | Lüftung | Stufen über geschaltete Kontakte, Sperre (Außentemperatur / Heizungspumpe), Automatik nach Luftqualität | antippen = Aus / Stufen / Automatik / Stoßlüften, Zeitschaltuhr |
 | Haus verlassen | – (nutzt die anderen Kacheln) | antippen = Übersicht + offene Fenster, „Haus verlassen“ schaltet (siehe unten) |
+| Wetter | Ort (Suche nach Namen) oder Standort von ioBroker, optional eigene Außentemperatur | jetzt + nächste Tage; antippen = 24 Stunden, 7 Tage, Wind, Sonne (siehe unten) |
 | Wallbox | Wallbox-Instanz (versicharge) und Energie-Instanz, oder Datenpunkte selbst | antippen = Lademodus, Details (siehe unten) |
 | Überschrift | – | – |
 
@@ -880,6 +881,18 @@ Die Termine kommen aus einem **Kalender-Link (iCal)** – bei der **Müll App** 
 Gemeinden): am PC <https://app.muellapp.com/web-reminder?channel=calendar> öffnen, Gemeinde, Adresse und Müllarten wählen,
 im Reiter „Kalender Abo/Download“ die „Adresse zum Abonnieren“ kopieren und in der Kachel einfügen. Mehrere Kalender
 (z. B. zwei Häuser) gehen in einer Kachel. Der Adapter lädt die Kalender alle 6 Stunden neu.
+
+### Wetter-Kachel
+
+Kachel „Wetter“ zeigt das Wetter jetzt (Symbol, Temperatur, gefühlt) und die nächsten Tage (2–7, Standard 5) mit
+Höchst- / Tiefstwert und Regenwahrscheinlichkeit. Antippen öffnet die nächsten 24 Stunden, 7 Tage mit Regenmenge und
+Böen sowie Luftfeuchte, Wind und Sonnenauf- / -untergang. Im Kachel-Dialog den **Ort** eintippen und „Suchen“ (z. B. für
+ein zweites Haus); ohne Ort gilt der Standort aus den ioBroker-System-Einstellungen. Optional eine **eigene
+Außentemperatur** (Wetterstation) – sie steht dann groß auf der Kachel.
+
+Die Vorhersage kommt von [Open-Meteo](https://open-meteo.com/) (kostenlos, ohne Anmeldung, Daten CC BY 4.0). Der
+ioBroker lädt sie alle 30 Minuten – in der Firewall muss der **ioBroker** `api.open-meteo.com` (Ortssuche:
+`geocoding-api.open-meteo.com`) über HTTPS (443) erreichen.
 
 ### Von unterwegs ohne VPN (eigener VPS-Server, optional)
 

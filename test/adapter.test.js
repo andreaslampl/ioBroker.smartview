@@ -1970,3 +1970,65 @@ test('adapter: ventilation tile - stages via contacts, PIN, heating register loc
     await until(() => adapter.writes.length === 1);
     assert.deepEqual(adapter.writes.map(w => [w[0], w[1]]), [[K[2], true]]);
 });
+
+test('adapter: weather tile - forecast per place from Open-Meteo, place search, errors keep the old forecast', async t => {
+    const { fakeForecast } = require('./fake-weather');
+    const calls = [];
+    let fail = false;
+    const { adapter, api, port } = await startAdapter(t, {}, a => {
+        a.fetchImpl = async url => {
+            calls.push(url);
+            if (fail) {
+                const err = new TypeError('fetch failed');
+                err.cause = { code: 'ETIMEDOUT' };
+                throw err;
+            }
+            if (url.includes('geocoding')) {
+                return new Response(JSON.stringify({ results: [{ name: 'Ferlach', latitude: 46.5269, longitude: 14.3017, admin1: 'Kärnten', country_code: 'AT' }] }), { status: 200 });
+            }
+            return new Response(JSON.stringify(fakeForecast()), { status: 200 });
+        };
+    });
+    // no location in the system settings and none in the tile -> 'noplace'
+    const layout = { pages: [{ id: 'start', name: 'Start', tiles: [
+        { id: 'w', type: 'weather', place: 'Ferlach', lat: '46,5269', lon: 14.3017, wxDays: 9 },
+        { id: 'w2', type: 'weather', place: 'Ferlach 2', lat: 46.5269, lon: 14.3017 },
+        { id: 'w3', type: 'weather' },
+    ] }] };
+    const saved = await api('layout', { method: 'PUT', body: JSON.stringify(layout) });
+    assert.equal(saved.status, 200);
+    assert.deepEqual([saved.body.pages[0].tiles[0].lat, saved.body.pages[0].tiles[0].wxDays], [46.5269, 7]);
+    await until(() => adapter.weatherInfo()['start/w'] && adapter.weatherInfo()['start/w'].updated);
+    const info = adapter.weatherInfo();
+    assert.equal(info['start/w'].data.days.length, 7);
+    assert.equal(info['start/w2'].updated, info['start/w'].updated, 'same place = same forecast');
+    assert.equal(calls.filter(u => u.includes('/v1/forecast')).length, 1, 'one request per place');
+    assert.match(calls[0], /latitude=46\.527&longitude=14\.302/);
+    assert.equal(info['start/w3'].error, 'noplace');
+
+    // the page gets it with the init
+    const c = wsClient(`ws://127.0.0.1:${port}/ws`);
+    await c.open;
+    await until(() => c.msgs.some(m => m.type === 'init'));
+    assert.equal(c.msgs.find(m => m.type === 'init').weather['start/w'].data.now.t, 3.4);
+
+    // not again within 30 min; network gone on a forced fetch -> old forecast stays, error shown
+    await adapter.refreshWeather();
+    assert.equal(calls.filter(u => u.includes('/v1/forecast')).length, 1);
+    fail = true;
+    await adapter.refreshWeather(true);
+    assert.equal(adapter.weatherInfo()['start/w'].data.now.t, 3.4);
+    assert.match(adapter.weatherInfo()['start/w'].error, /api\.open-meteo\.com nicht erreichbar/);
+    await until(() => c.msgs.some(m => m.type === 'weather' && m.weather['start/w'].error));
+    c.ws.close();
+    fail = false;
+
+    // place search (editor)
+    const r = await api('weather/places?q=Ferlach');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.places[0], { name: 'Ferlach', region: 'Kärnten', country: 'AT', lat: 46.5269, lon: 14.3017 });
+
+    // tile removed -> place forgotten
+    await api('layout', { method: 'PUT', body: JSON.stringify({ pages: [{ id: 'start', name: 'Start', tiles: [] }] }) });
+    await until(() => Object.keys(adapter.weatherMem).length === 0);
+});

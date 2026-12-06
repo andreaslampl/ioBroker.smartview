@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.85.1",
+    "version": "0.86.0",
     "news": {
+      "0.86.0": {
+        "en": "New tile: weather forecast (Open-Meteo, place search, next days, 24 hours, 7 days)",
+        "de": "Neue Kachel: Wetter-Vorhersage (Open-Meteo, Ortssuche, nächste Tage, 24 Stunden, 7 Tage)"
+      },
       "0.85.1": {
         "en": "Energy tile: clearer hint when the billing year is not available",
         "de": "Energie-Kachel: klarerer Hinweis, wenn die Jahresabrechnung fehlt"

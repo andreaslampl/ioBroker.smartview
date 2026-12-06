@@ -21,6 +21,7 @@ const TYPE_LABELS = {
   windows: 'Fensterübersicht (offen / gekippt / zu)',
   appliances: 'Haushaltsgeräte (Waschmaschine, Trockner … – Aus / Läuft / Fertig)',
   waste: 'Müllabfuhr (Kalender aus der Müll App / iCal)',
+  weather: 'Wetter (Vorhersage für die nächsten Tage)',
   heading: 'Überschrift',
   energy: 'Energiefluss (PV, Netz, Batterie – Adapter energie)',
   gate: 'Tor / Garagentor',
@@ -218,6 +219,11 @@ const TYPE_FIELDS = {
     ['channels', 'Mitteilung senden an', 'channels'],
     ['onlyActive', 'Nur laufende / fertige Geräte anzeigen', 'check', 'Platz sparen: Geräte, die aus sind, werden ausgeblendet.'],
     ['doneHours', '„Fertig“ verschwindet nach (Stunden, optional)', 'number', 'Leer oder 0 = bis man auf die Zeile tippt (oder das Gerät wieder startet). Bei Home Connect auch, wenn die Tür geöffnet wird.'],
+  ],
+  weather: [
+    ['place', 'Ort', 'wxplace'],
+    ['wxDays', 'Tage auf der Kachel', 'number', 'Standard 5 (2 bis 7) – im Bedienfenster stehen immer 7 Tage und die nächsten 24 Stunden.'],
+    ['state', 'Eigene Außentemperatur (optional)', 'state-r', 'z. B. von der Wetterstation – wird dann groß als „jetzt“ angezeigt, die Vorhersage steht im Bedienfenster.'],
   ],
   waste: [
     ['sources', 'Kalender', 'wastesrc'],
@@ -1708,6 +1714,84 @@ const Editor = (() => {
     return { type: 'custom', get: () => read().filter(r => r.humidity || r.temp) };
   }
 
+  /** Place of a weather tile: search by name (Open-Meteo geocoding via the adapter), empty = ioBroker's location. */
+  function weatherPlaceField(box, t, inputs) {
+    let lat = typeof t.lat === 'number' ? t.lat : null;
+    let lon = typeof t.lon === 'number' ? t.lon : null;
+    const name = textInput(t.place || '');
+    name.placeholder = 'z. B. Klagenfurt';
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.textContent = 'Suchen';
+    const line = document.createElement('div');
+    line.className = 'inline';
+    line.style.display = 'flex';
+    line.style.gap = '6px';
+    name.style.flex = '1';
+    line.append(name, go);
+    field(box, 'Ort', line);
+    const info = document.createElement('div');
+    info.className = 'help';
+    box.appendChild(info);
+    const results = document.createElement('div');
+    results.className = 'wxresults';
+    box.appendChild(results);
+    const show = () => {
+      info.textContent = lat !== null
+        ? 'Koordinaten ' + lat.toFixed(3).replace('.', ',') + ' / ' + lon.toFixed(3).replace('.', ',') + ' – mit „Suchen“ einen anderen Ort wählen.'
+        : 'Ohne gewählten Ort gilt der Standort aus ioBroker (System-Einstellungen → Breiten- / Längengrad). Ortsnamen eintippen und „Suchen“.';
+    };
+    const search = async () => {
+      const q = name.value.trim();
+      results.textContent = '';
+      if (q.length < 2) return;
+      go.disabled = true;
+      try {
+        const { places } = await api('weather/places?q=' + encodeURIComponent(q));
+        if (!places.length) results.textContent = 'Nichts gefunden – anders schreiben?';
+        for (const pl of places) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = pl.name + (pl.region ? ' · ' + pl.region : '') + (pl.country ? ' (' + pl.country + ')' : '');
+          b.onclick = () => {
+            lat = pl.lat;
+            lon = pl.lon;
+            name.value = pl.name;
+            results.textContent = '';
+            show();
+          };
+          results.appendChild(b);
+        }
+      } catch (err) {
+        results.textContent = '⚠ ' + err.message;
+      } finally {
+        go.disabled = false;
+      }
+    };
+    go.onclick = search;
+    name.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        search();
+      }
+    });
+    if (lat !== null) {
+      const own = document.createElement('button');
+      own.type = 'button';
+      own.textContent = 'Standort von ioBroker verwenden';
+      own.onclick = () => {
+        lat = lon = null;
+        own.remove();
+        show();
+      };
+      box.appendChild(own);
+    }
+    show();
+    inputs.place = { type: 'custom', get: () => name.value.trim() };
+    inputs.lat = { type: 'custom', get: () => (lat === null ? undefined : lat) };
+    inputs.lon = { type: 'custom', get: () => (lon === null ? undefined : lon) };
+  }
+
   /** Calendars of a waste tile: name + iCal link (e.g. Müll App → „Kalender Abo/Download“ → „Adresse zum Abonnieren“). */
   function wasteSourcesField(box, rows) {
     const wrap = document.createElement('div');
@@ -2033,6 +2117,7 @@ const Editor = (() => {
         else if (kind === 'areas') inputs[key] = alarmAreasField(body, t[key] || []);
         else if (kind === 'rooms') inputs[key] = radioRoomsField(body, t[key] || []);
         else if (kind === 'sensors') inputs[key] = sensorsField(body, t[key] || []);
+        else if (kind === 'wxplace') weatherPlaceField(body, t, inputs);
         else if (kind === 'wastesrc') inputs[key] = wasteSourcesField(body, t[key] && t[key].length ? t[key] : [{ label: '', url: '' }]);
         else if (kind === 'statelist') inputs[key] = stateListField(body, label, help, t[key] || []);
         else if (kind === 'robotmap') {

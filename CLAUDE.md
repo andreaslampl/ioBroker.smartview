@@ -882,6 +882,17 @@ switches/buttons on them.
 - 0.85.0: owner asked to show energie 0.10.0's billing year in the energy tile -> energy `show` 'bill' + section at the bottom of
   `energySheet()` (only when live.bill exists); app.js `billHtml(b, big)` (% over/under plan, bar used vs. expected marker, projection,
   money from live.bill.result). Playwright (sv/bill-ui.js, fake energie.0.live).
+- 0.86.0: owner asked for a weather forecast (tile only) -> tile `weather` {place, lat, lon (empty = system.config location via
+  timers.location), wxDays 2-7, state (r, own outside temperature shown big)}. `www/weatherlogic.js` (UMD: Open-Meteo URL with
+  timeformat=unixtime + timezone=auto, `compact()` = now / 48 hours / 7 days + utc offset, WMO `CODES` German texts + icons
+  wx-*, night variants, `dayName()`/`timeText()` in the place's time, `upcoming()`, `places()` for geocoding). main
+  `refreshWeather()` (one request per place 'lat,lon' (3 decimals), every 30 min, 10 min after an error, old forecast kept,
+  weather.json; `fetchImpl` for tests), `weatherInfo()` per tile key ('noplace' without coordinates), server init `weather`
+  + {type:'weather'}, GET `/api/weather/places?q=` (admin, editor `weatherPlaceField()`). app.js weatherHead/Html/SheetHtml
+  (hours strip, day rows with range bar), icons wx-clear/night/partly/partlynight/cloud/fog/drizzle/rain/showers/sleet/snow/
+  thunder. Data CC BY 4.0 -> "Wetterdaten: Open-Meteo.com" in the sheet. ioBroker must reach api.open-meteo.com (FortiGate).
+  Unit + adapter test (test/fake-weather.js), Playwright (scratchpad sv/wx-ui.js). Not yet with the real API (not reachable
+  from the build environment - answer shape from the Open-Meteo docs).
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

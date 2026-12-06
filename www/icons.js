@@ -84,6 +84,19 @@ const ICON_PATHS = {
   dryer: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16"/><circle cx="12" cy="14" r="4.5"/><path d="M10.5 12c.8.7.8 1.5 0 2.2s-.8 1.5 0 2.2M13.5 12c.8.7.8 1.5 0 2.2s-.8 1.5 0 2.2"/><path d="M7 5h.01"/>',
   dishwasher: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16M7 5h.01M10 5h.01"/><path d="M8 11v6M11 11v6M14 11v6"/><path d="M16.5 11a1.5 1.5 0 1 1 0 3"/>',
   oven: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><path d="M3.5 8h17M7 5.5h.01M10 5.5h.01M13 5.5h.01"/><rect x="7" y="11" width="10" height="7" rx="1"/>',
+  // weather (Open-Meteo tile; wx-* also selectable as symbols)
+  'wx-clear': '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  'wx-night': '<path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/>',
+  'wx-partly': '<circle cx="8" cy="8" r="2.8"/><path d="M8 2.5v1.3M2.5 8h1.3M4.1 4.1l.9.9M11.9 4.1l-.9.9M4.1 11.9l.9-.9"/><path d="M9.5 20.5a3.6 3.6 0 0 1-.4-7.17 5 5 0 0 1 9.5-1.6 4.4 4.4 0 0 1-.1 8.77z"/>',
+  'wx-partlynight': '<path d="M11 9.3A4.8 4.8 0 1 1 6.2 3.2a3.8 3.8 0 0 0 4.8 6.1z"/><path d="M9.5 20.5a3.6 3.6 0 0 1-.4-7.17 5 5 0 0 1 9.5-1.6 4.4 4.4 0 0 1-.1 8.77z"/>',
+  'wx-cloud': '<path d="M7 19.5a4 4 0 0 1-.5-7.97A5.8 5.8 0 0 1 17.6 10a4.75 4.75 0 0 1-.1 9.5z"/>',
+  'wx-fog': '<path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M4 18h16M6.5 21.5h11"/>',
+  'wx-drizzle': '<path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M8.5 17.5v1M12 18.5v1M15.5 17.5v1M10.2 21v.5M13.8 21v.5"/>',
+  'wx-rain': '<path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M9 17l-1.2 3.5M12.5 17l-1.2 3.5M16 17l-1.2 3.5"/>',
+  'wx-showers': '<circle cx="18" cy="5" r="2.2"/><path d="M18 1v.8M22 5h-.8M20.8 2.2l-.6.6"/><path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M9 17l-1.2 3.5M12.5 17l-1.2 3.5M16 17l-1.2 3.5"/>',
+  'wx-sleet': '<path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M9 17l-1 3M15 17l-1 3"/><path d="M12 18.2v.1M11.2 21.3v.1M16.6 21.4v.1"/>',
+  'wx-snow': '<path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M8.5 17.5v.1M12 18.3v.1M15.5 17.5v.1M10.2 21v.1M13.8 21v.1M7 21.3v.1M17 21.3v.1"/>',
+  'wx-thunder': '<path d="M7 14.5a3.6 3.6 0 0 1-.45-7.17A5.2 5.2 0 0 1 16.6 5.6a4.45 4.45 0 0 1-.1 8.9z"/><path d="M12.8 15.5l-2.3 3.5h3l-2.3 3.5"/>',
   fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
 
@@ -95,6 +108,7 @@ const ICON_LABELS = {
   unlock: 'Schloss offen', trash: 'Mülltonne', smokedet: 'Rauchmelder', heatdet: 'Wärmemelder', callpoint: 'Handmelder', sounder: 'Sounder',
   scene: 'Szene', home: 'Haus', fire: 'Brand', water: 'Wasser', car: 'Auto', charger: 'Wallbox', vacuum: 'Saugroboter', mower: 'Mähroboter', tree: 'Garten', info: 'Info',
   star: 'Favorit', gauge: 'Anzeige', chart: 'Verlauf', washer: 'Waschmaschine', dryer: 'Trockner', dishwasher: 'Geschirrspüler', oven: 'Backofen',
+  'wx-partly': 'Wetter', 'wx-clear': 'Sonnig', 'wx-cloud': 'Wolke', 'wx-rain': 'Regen', 'wx-snow': 'Schnee', 'wx-thunder': 'Gewitter',
 };
 
 function icon(name, cls) {

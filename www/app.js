@@ -121,7 +121,7 @@ function boolTexts(role) {
   return null;
 }
 
-const DEFAULT_ICON = { vent: 'fan', chart: 'chart', waste: 'trash', firedet: 'smokedet', car: 'car', robot: 'vacuum', color: 'bulb', appliances: 'washer', fire: 'fire', arrive: 'arrive', leave: 'leave', contact: 'contact', climate: 'dehum', radio: 'music', alarm: 'shield', wallbox: 'charger', planview: 'map', gate: 'gate', energy: 'energy', windows: 'window', html: 'grid', page: 'home', multi: 'gauge', switch: 'bulb', dimmer: 'bulb', blind: 'blind', value: 'gauge', button: 'scene', thermostat: 'thermometer', camera: 'cctv', link: 'link', heading: 'info' };
+const DEFAULT_ICON = { weather: 'wx-partly', vent: 'fan', chart: 'chart', waste: 'trash', firedet: 'smokedet', car: 'car', robot: 'vacuum', color: 'bulb', appliances: 'washer', fire: 'fire', arrive: 'arrive', leave: 'leave', contact: 'contact', climate: 'dehum', radio: 'music', alarm: 'shield', wallbox: 'charger', planview: 'map', gate: 'gate', energy: 'energy', windows: 'window', html: 'grid', page: 'home', multi: 'gauge', switch: 'bulb', dimmer: 'bulb', blind: 'blind', value: 'gauge', button: 'scene', thermostat: 'thermometer', camera: 'cctv', link: 'link', heading: 'info' };
 
 function tileIcon(t) {
   // a link in edit mode (raw layout) shows the symbol of its original
@@ -1180,6 +1180,119 @@ function refreshWaste() {
   }
 }
 
+// ---------------- weather forecast (Open-Meteo, fetched by the adapter) ----------------
+
+function weatherData(t, pageId) {
+  const key = t._ref || ((tilePage(t) || pageId) + '/' + t.id);
+  return (SV.weather || {})[key] || null;
+}
+
+/** own outside temperature (weather station) if the tile has one with a number */
+function weatherOwnTemp(t) {
+  const s = t.state ? st(t.state) : null;
+  return s && typeof s.val === 'number' && !s.missing ? s.val : null;
+}
+
+function wxIcon(c, day, cls) {
+  const w = WeatherLogic.code(c, day);
+  return '<span class="wxi k-' + (w.icon === 'wx-night' || w.icon === 'wx-partlynight' ? 'night' : w.kind) + (cls ? ' ' + cls : '') + '" title="' + esc(w.text) + '">' + icon(w.icon) + '</span>';
+}
+
+function wxDeg(v) {
+  return WeatherLogic.num(v) + '°';
+}
+
+/** head of tile and sheet: symbol, temperature, condition, place, today's max / min */
+function weatherHead(t, d) {
+  const w = d && d.data;
+  const n = w ? w.now : null;
+  const own = weatherOwnTemp(t);
+  const temp = own !== null ? own : n ? n.t : null;
+  const today = w ? WeatherLogic.upcoming(w)[0] : null;
+  const c = n ? WeatherLogic.code(n.code, n.day) : null;
+  const line = c ? c.text + (n.feel !== null && Math.abs(n.feel - (temp === null ? n.t : temp)) >= 2 ? ' · gefühlt ' + wxDeg(n.feel) : '') : '';
+  return '<div class="wxhead">' + (n ? wxIcon(n.code, n.day, 'big') : '<span class="wxi big">' + tileIc(t) + '</span>') +
+    '<div class="wxmain"><div class="wxtemp">' + (temp === null ? '–' : WeatherLogic.num(temp, 1)) + '<small>°C</small></div>' +
+    '<div class="wxtext">' + esc(line) + '</div></div>' +
+    '<div class="wxplace"><span>' + esc(t.label || t.place || 'Wetter') + '</span>' +
+    (today ? '<span class="wxmm"><b>' + wxDeg(today.max) + '</b> ' + wxDeg(today.min) + '</span>' : '') + '</div></div>';
+}
+
+function weatherProblem(d) {
+  if (!d) return 'wird geladen …';
+  if (d.error === 'noplace') return 'Kein Ort: im Kachel-Dialog einen Ort suchen oder in ioBroker den Standort eintragen (System-Einstellungen).';
+  if (!d.data) return d.error ? '⚠ ' + d.error : 'wird geladen …';
+  if (Date.now() - d.updated > 3 * 3600000) return '⚠ Vorhersage von vor ' + since(d.updated) + (d.error ? ' – ' + d.error : '');
+  return '';
+}
+
+/** tile: head + the next days */
+function weatherHtml(t, pageId) {
+  const d = weatherData(t, pageId);
+  const w = d && d.data;
+  const days = w ? WeatherLogic.upcoming(w).slice(0, t.wxDays || 5) : [];
+  const prob = weatherProblem(d);
+  return weatherHead(t, d) +
+    (days.length ? '<div class="wxdays">' + days.map(x => '<div class="wxd"><span class="wxdn">' + esc(WeatherLogic.dayName(x, w)) + '</span>' +
+      wxIcon(x.code, 1) + '<span class="wxt"><b>' + wxDeg(x.max) + '</b> <small>' + wxDeg(x.min) + '</small></span>' +
+      '<span class="wxp">' + (x.p >= 20 || x.mm >= 1 ? (x.p !== null ? x.p + ' %' : WeatherLogic.num(x.mm, 1) + ' mm') : '') + '</span></div>').join('') + '</div>' : '') +
+    (prob ? '<div class="wasteerr">' + esc(prob) + '</div>' : '');
+}
+
+/** sheet: details, next 24 hours, 7 days */
+function weatherSheetHtml(t) {
+  const d = weatherData(t);
+  const w = d && d.data;
+  if (!w) return weatherHead(t, d) + '<p class="hint">' + esc(weatherProblem(d)) + '</p>';
+  const n = w.now;
+  const days = WeatherLogic.upcoming(w);
+  const today = days[0];
+  const own = weatherOwnTemp(t);
+  const chips = [
+    own !== null && n.t !== null ? ['Vorhersage', WeatherLogic.num(n.t, 1) + ' °C'] : null,
+    n.feel !== null ? ['Gefühlt', WeatherLogic.num(n.feel, 1) + ' °C'] : null,
+    n.rh !== null ? ['Luftfeuchte', n.rh + ' %'] : null,
+    n.wind !== null ? ['Wind', n.wind + ' km/h' + (n.gust ? ' (Böen ' + n.gust + ')' : '')] : null,
+    n.mm ? ['Niederschlag', WeatherLogic.num(n.mm, 1) + ' mm'] : null,
+    today && today.rise ? ['Sonne', '↑ ' + WeatherLogic.timeText(today.rise, w.offset) + '  ↓ ' + WeatherLogic.timeText(today.set, w.offset)] : null,
+  ].filter(Boolean);
+  const hours = WeatherLogic.nextHours(w, Date.now(), 24);
+  const lo = Math.min(...days.map(x => x.min).filter(v => v !== null));
+  const hi = Math.max(...days.map(x => x.max).filter(v => v !== null));
+  const span = hi - lo || 1;
+  const prob = weatherProblem(d);
+  return weatherHead(t, d) +
+    '<div class="wxchips">' + chips.map(c => '<span><small>' + esc(c[0]) + '</small>' + esc(c[1]) + '</span>').join('') + '</div>' +
+    '<div class="wxhours">' + hours.map(h => '<div class="wxh"><span>' + WeatherLogic.timeText(h.ts, w.offset).slice(0, 2) + '</span>' + wxIcon(h.code, h.day) +
+      '<b>' + wxDeg(h.t) + '</b><small class="wxp">' + (h.p >= 10 ? h.p + ' %' : '') + '</small></div>').join('') + '</div>' +
+    '<div class="wxlist">' + days.map(x => {
+      const c = WeatherLogic.code(x.code, 1);
+      const left = ((x.min - lo) / span) * 100;
+      const width = Math.max(4, ((x.max - x.min) / span) * 100);
+      return '<div class="wxrow"><span class="wxdn"><b>' + esc(WeatherLogic.dayName(x, w, Date.now(), true)) + '</b><small>' + WeatherLogic.dateText(x.ts, w.offset) + '</small></span>' +
+        wxIcon(x.code, 1) + '<span class="wxrt">' + esc(c.text) +
+        '<small>' + [x.p >= 10 || x.mm >= 0.5 ? '💧 ' + (x.p !== null ? x.p + ' % ' : '') + WeatherLogic.num(x.mm, 1) + ' mm' : '', x.gust >= 40 ? '💨 ' + x.gust + ' km/h' : ''].filter(Boolean).map(v => '<span>' + esc(v) + '</span>').join(' ') + '</small></span>' +
+        '<span class="wxrange"><small>' + wxDeg(x.min) + '</small><i><em style="left:' + left.toFixed(1) + '%;width:' + width.toFixed(1) + '%"></em></i><b>' + wxDeg(x.max) + '</b></span></div>';
+    }).join('') + '</div>' +
+    (prob ? '<div class="wasteerr">' + esc(prob) + '</div>' : '') +
+    '<p class="hint">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · aktualisiert ' + (since(d.updated) === 'gerade eben' ? 'gerade eben' : 'vor ' + since(d.updated)) + '</p>';
+}
+
+/** adapter loaded a forecast (or time went on): redraw */
+function refreshWeatherTiles() {
+  for (const el of document.querySelectorAll('.tile.weather, .lrow.weather, .marker.weather')) {
+    const t = findTile(el.dataset.page, el.dataset.tile);
+    if (!t) continue;
+    if (el.classList.contains('lrow')) fillRow(el, t);
+    else if (el.classList.contains('marker')) fillMarker(el, t);
+    else fillTile(el, t);
+  }
+  if (SV.sheet && SV.sheet.tile && SV.sheet.tile.type === 'weather') {
+    const box = document.querySelector('.sheet .wxsheet');
+    if (box) box.innerHTML = weatherSheetHtml(SV.sheet.tile);
+  }
+}
+
 // ---------------- household appliances ----------------
 
 /** status of each device: from the adapter (it remembers "Fertig"), else what the data point says right now */
@@ -1943,7 +2056,7 @@ function freeSpan(t, cols) {
 }
 
 /** tile types whose height follows their content (unless a height is set) */
-const AUTO_H = ['html', 'windows', 'appliances', 'waste', 'energy', 'planview', 'chart'];
+const AUTO_H = ['html', 'windows', 'appliances', 'waste', 'weather', 'energy', 'planview', 'chart'];
 
 /** Columns/rows of a tile element; fixed height for normal tiles, minimum height for content tiles. */
 function sizeTile(el, t, w, h, withRow) {
@@ -2335,6 +2448,10 @@ function fillRow(el, t) {
       el.classList.add('htmlrow');
       el.innerHTML = wasteHtml(t, el.dataset.page);
       return;
+    case 'weather':
+      el.classList.add('htmlrow');
+      el.innerHTML = weatherHtml(t, el.dataset.page);
+      return;
     case 'html':
       el.classList.add('htmlrow');
       el.innerHTML = (t.label ? '<div class="hlabel">' + esc(t.label) + '</div>' : '') + '<div class="htmlhost"></div>' + warnMark(t);
@@ -2498,7 +2615,7 @@ function tileTap(t) {
     if (t.target) location.hash = encodeURIComponent(t.target);
     return;
   }
-  if (t.type === 'multi' || t.type === 'energy' || t.type === 'waste' || t.type === 'chart') return openSheet(t);
+  if (t.type === 'multi' || t.type === 'energy' || t.type === 'waste' || t.type === 'weather' || t.type === 'chart') return openSheet(t);
   // plan tile: a tap beside the symbols opens the plan page only with the tick "openPlan"
   if (t.type === 'planview') {
     if (t.target && t.openPlan) location.hash = encodeURIComponent(t.target);
@@ -2686,6 +2803,9 @@ function fillTile(el, t) {
       break;
     case 'waste':
       html = wasteHtml(t, el.dataset.page);
+      break;
+    case 'weather':
+      html = weatherHtml(t, el.dataset.page);
       break;
     case 'multi': {
       const rows = t.rows || [];
@@ -3230,6 +3350,11 @@ function fillMarker(el, t) {
   else if (t.type === 'windows') {
     const n = windowStates(t).filter(w => w.status !== 'closed' && w.status !== 'unknown').length;
     v = n ? n + ' ' + WinLogic.words(t).open : '';
+  } else if (t.type === 'weather') {
+    const d = weatherData(t);
+    const own = weatherOwnTemp(t);
+    const temp = own !== null ? own : d && d.data ? d.data.now.t : null;
+    v = temp === null ? '' : WeatherLogic.num(temp, 1) + ' °C';
   } else if (t.type === 'waste') {
     const d = wasteData(t);
     const today = WasteLogic.dayKey(new Date());
@@ -3683,6 +3808,8 @@ function fillSheet(sh, t) {
     body = '<div class="winsheet">' + windowsHtml(t) + '</div>';
   } else if (t.type === 'appliances') {
     body = '<div class="winsheet">' + appliancesHtml(t, tilePage(t)) + '</div>';
+  } else if (t.type === 'weather') {
+    body = '<div class="wxsheet">' + weatherSheetHtml(t) + '</div>';
   } else if (t.type === 'waste') {
     body = '<div class="winsheet">' + wasteHtml(t, tilePage(t), true) + '</div>' +
       (SV.me && SV.me.control === false ? '' : '<div class="row"><button type="button" data-a="wasteref">Kalender jetzt neu laden</button></div>');
@@ -4067,6 +4194,9 @@ function connect() {
     } else if (msg.type === 'waste') {
       SV.waste = msg.waste || {};
       refreshWaste();
+    } else if (msg.type === 'weather') {
+      SV.weather = msg.weather || {};
+      refreshWeatherTiles();
     } else if (msg.type === 'pushlog') {
       if (typeof Meldungen !== 'undefined') Meldungen.load();
     } else if (msg.type === 'pending') {
@@ -4088,6 +4218,7 @@ function connect() {
       setDnd(msg.dnd);
       SV.apps = msg.apps || {};
       SV.waste = msg.waste || {};
+      SV.weather = msg.weather || {};
       SV.colors = msg.colors || {};
       SV.vents = msg.vents || {};
       if (msg.now) SV.ventOff = msg.now - Date.now();
@@ -4262,6 +4393,8 @@ async function start() {
   }, 30000);
   // waste tiles: "Morgen" becomes "Heute" at midnight
   setInterval(refreshWaste, 600000);
+  // weather tiles: hours / "Heute" move on with the clock
+  setInterval(refreshWeatherTiles, 600000);
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
   try {
     await loadLayout();

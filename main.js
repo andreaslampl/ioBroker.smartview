@@ -23,6 +23,7 @@ const SceneLogic = require('./www/scenelogic');
 const RefLogic = require('./www/reflogic');
 const AppLogic = require('./www/applogic');
 const WasteLogic = require('./www/wastelogic');
+const WeatherLogic = require('./www/weatherlogic');
 const { ColorLights } = require('./lib/colorlight');
 const { VentCtl } = require('./lib/ventctl');
 const { SwitchCtl } = require('./lib/switchctl');
@@ -117,6 +118,16 @@ class SmartView extends utils.Adapter {
         this.wasteEvery = 6 * 3600000; // fetch again after 6 h
         try {
             this.wasteMem = JSON.parse(fs.readFileSync(this.wasteFile, 'utf8')) || {};
+        } catch {
+            // first start
+        }
+        // weather forecast (Open-Meteo) per place: {'lat,lon': {data, updated, tried, error}}
+        this.weatherFile = path.join(dir, 'weather.json');
+        this.weatherMem = {};
+        this.weatherEvery = 30 * 60000; // fetch again after 30 min
+        this.weatherRetry = 10 * 60000; // after an error
+        try {
+            this.weatherMem = JSON.parse(fs.readFileSync(this.weatherFile, 'utf8')) || {};
         } catch {
             // first start
         }
@@ -230,6 +241,8 @@ class SmartView extends utils.Adapter {
                 appliances: () => this.appStatus(),
                 waste: () => this.wasteInfo(),
                 wasteRefresh: () => this.refreshWaste(true),
+                weather: () => this.weatherInfo(),
+                weatherPlaces: q => this.weatherPlaces(q),
                 appAck: key => this.appAck(key),
                 colors: () => this.colorLights().status(),
                 vents: () => this.ventCtl().status(),
@@ -299,6 +312,8 @@ class SmartView extends utils.Adapter {
             // waste calendars: fetch again every few hours, reminder the evening before
             this.refreshWaste().catch(err => this.log.warn(`Müllkalender: ${err.message}`));
             this.checkWaste();
+            // weather forecast: every 30 min
+            this.refreshWeather().catch(err => this.log.warn(`Wetter: ${err.message}`));
         }, 30000);
     }
 
@@ -543,6 +558,7 @@ class SmartView extends utils.Adapter {
         this.checkGates();
         this.checkAppliances(true);
         this.refreshWaste().catch(err => this.log.warn(`Müllkalender: ${err.message}`));
+        this.refreshWeather().catch(err => this.log.warn(`Wetter: ${err.message}`));
         this.checkAlarmPush(true);
         this.colorLights().update(this.colorTiles());
         this.ventCtl().update(this.ventTiles());
@@ -2353,6 +2369,128 @@ class SmartView extends utils.Adapter {
         }
         if (this.server && this.server.wasteChanged) {
             this.server.wasteChanged(this.wasteInfo());
+        }
+    }
+
+    // ---------------- weather forecast (Open-Meteo) ----------------
+
+    /** weather tiles with their place ('lat,lon'): own coordinates, else the ioBroker system location */
+    weatherTiles() {
+        const out = [];
+        const loc = this.timers && this.timers.location;
+        for (const page of this.store.layout.pages) {
+            for (const tile of page.tiles) {
+                if (tile.type !== 'weather') {
+                    continue;
+                }
+                const own = typeof tile.lat === 'number' && typeof tile.lon === 'number';
+                const lat = own ? tile.lat : loc ? loc.latitude : null;
+                const lon = own ? tile.lon : loc ? loc.longitude : null;
+                out.push({ key: `${page.id}/${tile.id}`, tile, loc: lat === null ? '' : `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)}` });
+            }
+        }
+        return out;
+    }
+
+    async fetchJson(url) {
+        let res;
+        try {
+            res = await (this.fetchImpl || fetch)(url, { signal: AbortSignal.timeout(20000), headers: { 'User-Agent': 'ioBroker.smartview', Accept: 'application/json' } });
+        } catch (err) {
+            throw new Error(SmartView.netError(err, url));
+        }
+        let json = null;
+        try {
+            json = await res.json();
+        } catch {
+            // not JSON
+        }
+        if (!res.ok) {
+            throw new Error(json && json.reason ? `Open-Meteo: ${json.reason}` : `HTTP ${res.status}`);
+        }
+        return json;
+    }
+
+    /** fetch the forecast of every place in use (each place once), keep the old one on errors */
+    async refreshWeather(force = false) {
+        if (this.weatherBusy) {
+            return;
+        }
+        this.weatherBusy = true;
+        try {
+            const now = Date.now();
+            const tiles = this.weatherTiles();
+            const places = new Set(tiles.map(w => w.loc).filter(Boolean));
+            // a new / moved tile at a place already loaded: the page needs the new list
+            const sig = JSON.stringify(tiles.map(w => [w.key, w.loc]));
+            let changed = sig !== this.weatherSig;
+            this.weatherSig = sig;
+            for (const loc of places) {
+                const m = this.weatherMem[loc] || (this.weatherMem[loc] = { data: null, updated: 0 });
+                const wait = m.error ? this.weatherRetry : this.weatherEvery;
+                if (!force && now - (m.tried || 0) < wait) {
+                    continue;
+                }
+                m.tried = now;
+                changed = true;
+                const [lat, lon] = loc.split(',').map(Number);
+                try {
+                    m.data = WeatherLogic.compact(await this.fetchJson(WeatherLogic.url(lat, lon)), now);
+                    m.updated = now;
+                    if (m.error || !m.logged) {
+                        this.log.info(`Wetter ${loc}: Vorhersage geladen`);
+                    }
+                    m.logged = true;
+                    m.error = '';
+                } catch (err) {
+                    if (m.error !== err.message) {
+                        this.log.warn(`Wetter ${loc}: ${err.message}${m.data ? ' - alte Vorhersage bleibt' : ''}`);
+                    }
+                    m.error = err.message;
+                }
+            }
+            for (const k of Object.keys(this.weatherMem)) {
+                if (!places.has(k)) {
+                    delete this.weatherMem[k];
+                    changed = true;
+                }
+            }
+            if (changed) {
+                this.saveWeather();
+            }
+        } finally {
+            this.weatherBusy = false;
+        }
+    }
+
+    /** for the page: {'page/tile': {data, updated, error}}; error 'noplace' without coordinates */
+    weatherInfo() {
+        const out = {};
+        for (const { key, loc } of this.weatherTiles()) {
+            const m = loc && this.weatherMem[loc];
+            out[key] = !loc ? { data: null, updated: 0, error: 'noplace' } : m ? { data: m.data, updated: m.updated || 0, error: m.error || '' } : { data: null, updated: 0, error: '' };
+        }
+        return out;
+    }
+
+    /** place search for the editor (Open-Meteo geocoding) */
+    async weatherPlaces(q) {
+        if (!q || String(q).trim().length < 2) {
+            return [];
+        }
+        return WeatherLogic.places(await this.fetchJson(WeatherLogic.geoUrl(String(q).slice(0, 80))));
+    }
+
+    saveWeather() {
+        try {
+            const tmp = `${this.weatherFile}.tmp`;
+            fs.writeFileSync(tmp, JSON.stringify(this.weatherMem));
+            fs.renameSync(tmp, this.weatherFile);
+        } catch (err) {
+            this.log.warn(`weather.json: ${err.message}`);
+        }
+        if (this.server && this.server.weatherChanged) {
+            this.server.weatherChanged(this.weatherInfo());
         }
     }
 
