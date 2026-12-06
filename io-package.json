@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.84.5",
+    "version": "0.85.0",
     "news": {
+      "0.85.0": {
+        "en": "Energy tile: billing year of energie 0.10.0 (own display option and in the large view)",
+        "de": "Energie-Kachel: Jahresabrechnung von energie 0.10.0 (eigene Anzeige und in der großen Ansicht)"
+      },
             "0.84.5": {
                 "en": "Robot tile: from outside (Tailscale / relay / VPS) the map picture data point is shown instead of the live map page",
                 "de": "Roboter-Kachel: von unterwegs (Tailscale / Relay / VPS) wird das Kartenbild aus dem Datenpunkt statt der Live-Karte gezeigt"

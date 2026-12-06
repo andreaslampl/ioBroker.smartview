@@ -486,6 +486,10 @@ Antippen öffnet die große Ansicht mit Tageskurve (‹ › blättert durch die 
 Modbus-Faktoren, die Darstellung (rund/eckig, Linien, Animation, Symbole) und die Anordnung der Symbole
 („Anordnen“ auf der Seite /flow des Adapters) stellt man im Adapter energie ein, nicht in SmartView. Größe „groß“ = volle Breite.
 
+Ist im Adapter energie (ab 0.10.0) der Reiter **Jahresabrechnung** eingeschaltet, zeigt die große Ansicht unten,
+ob der Stromverbrauch im Plan der Jahresabrechnung liegt (% über / unter Plan, bisher / erwartet, Hochrechnung,
+Nachzahlung oder Guthaben). Als eigene Kachel: Anzeige „nur Jahresabrechnung“.
+
 ### Verlauf / Diagramm
 
 Kachel **„Verlauf / Diagramm“**: Werte über die Zeit als Kurve, z. B. Außen- und Innentemperatur, PV-Leistung oder

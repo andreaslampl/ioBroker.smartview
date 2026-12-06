@@ -515,6 +515,20 @@ pre.reccodes { user-select: all; background: var(--card, rgba(127,127,127,.12));
 .grid.free > .cell { border: 2px dashed var(--line); border-radius: var(--radius); min-height: var(--th); opacity: .45; }
 .grid.free > .cell.over, .grid.free > .tile.over { opacity: 1; border-color: var(--accent); outline: 2px solid var(--accent); }
 .tile.energy.eonly { max-width: none; }
+.ebill { display: grid; gap: 4px; }
+.ebill.big { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ebhead { font-size: 13px; color: var(--muted); }
+.ebill.big .ebhead { font-size: 15px; font-weight: 600; color: var(--fg); }
+.ebword { font-size: 22px; font-weight: 600; }
+.ebword.over, .ebmoney.over { color: var(--bad); }
+.ebword.under, .ebmoney.under { color: var(--ok); }
+.ebbar { position: relative; height: 10px; border-radius: 5px; background: var(--line); margin: 2px 0 4px; }
+.ebbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--accent); }
+.ebbar.over i { background: var(--bad); }
+.ebbar.under i { background: var(--ok); }
+.ebbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); }
+.ebline { font-size: 13px; color: var(--muted); }
+.ebmoney { font-weight: 600; }
 .tile.energy .echart { width: 100%; }
 .tile.energy .echart .ef-chart { max-height: 300px; }
 

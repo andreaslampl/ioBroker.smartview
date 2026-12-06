@@ -3269,18 +3269,46 @@ function energyCss() {
   document.head.appendChild(st);
 }
 
+function kwhFmt(v) {
+  return (Math.round(Number(v) || 0)).toLocaleString('de-DE') + ' kWh';
+}
+
+/** billing year of energie 0.10.0 (live.bill): used vs. expected so far, projection, money; '' when switched off there */
+function billHtml(b, big) {
+  if (!b) return '';
+  let h = '<div class="ebill' + (big ? ' big' : '') + '"><div class="ebhead">Jahresabrechnung</div>';
+  if (!b.ready || b.diffPct === null || b.diffPct === undefined) {
+    return h + '<div class="muted">' + esc(b.status || 'Noch zu wenig Daten') + '</div></div>';
+  }
+  const p = Math.round(b.diffPct);
+  const cls = p >= 5 ? 'over' : p <= -2 ? 'under' : 'plan';
+  const word = p > 0 ? p + ' % über Plan' : p < 0 ? -p + ' % unter Plan' : 'genau im Plan';
+  // bar: used against expected so far (marker), scale up to 150 % of the expected value
+  const max = Math.max(b.expected * 1.5, b.used) || 1;
+  const pct = v => Math.min(100, (v / max) * 100).toFixed(1);
+  h += '<div class="ebword ' + cls + '">' + esc(word) + '</div>' +
+    '<div class="ebbar ' + cls + '"><i style="width:' + pct(b.used) + '%"></i><b style="left:' + pct(b.expected) + '%" title="erwartet"></b></div>' +
+    '<div class="ebline">Bisher ' + kwhFmt(b.used) + ' · erwartet ' + kwhFmt(b.expected) + '</div>' +
+    '<div class="ebline">Hochrechnung ' + kwhFmt(b.projection) + ' · Prognose ' + kwhFmt(b.forecast) + '</div>';
+  if (typeof b.result === 'number') {
+    const r = Math.round(b.result);
+    h += '<div class="ebmoney ' + (r < 0 ? 'over' : 'under') + '">' + (r < 0 ? 'ca. ' + (-r).toLocaleString('de-DE') + ' € Nachzahlung' : 'ca. ' + r.toLocaleString('de-DE') + ' € Guthaben') + '</div>';
+  }
+  return h + '</div>';
+}
+
 /** Tile / list row: the flow is built once and then only updated (the animation keeps running). */
 function energyTile(el, t) {
   energyCss();
   el.classList.add('energy', 'tap');
   if (el.classList.contains('lrow')) el.classList.add('htmlrow');
   const show = t.show || 'flow';
-  el.classList.toggle('eonly', show === 'today' || show === 'chart');
+  el.classList.toggle('eonly', show === 'today' || show === 'chart' || show === 'bill');
   if (!el._ef || !el.contains(el._ef.box)) {
     // parts: flow (flow, stats), today's values (stats, today), day chart (chart)
-    const parts = (show === 'flow' || show === 'stats' ? '<div class="eflow"></div>' : '') + (show === 'stats' || show === 'today' ? '<div class="estats"></div>' : '') + (show === 'chart' ? '<div class="echart"></div>' : '');
+    const parts = (show === 'flow' || show === 'stats' ? '<div class="eflow"></div>' : '') + (show === 'stats' || show === 'today' ? '<div class="estats"></div>' : '') + (show === 'chart' ? '<div class="echart"></div>' : '') + (show === 'bill' ? '<div class="ebillbox"></div>' : '');
     el.innerHTML = (t.label ? '<div class="hlabel">' + esc(t.label) + '</div>' : '') + (t.instance ? parts : '<div class="planempty">Keine Energie-Instanz gewählt</div>');
-    const box = el.querySelector('.eflow, .estats, .echart');
+    const box = el.querySelector('.eflow, .estats, .echart, .ebillbox');
     el._ef = { box, flow: el.querySelector('.eflow') ? EnergyView.flow(el.querySelector('.eflow')) : null, chartAt: 0 };
   }
   dragHandle(el);
@@ -3290,6 +3318,11 @@ function energyTile(el, t) {
     if (el._ef.flow) el._ef.flow.update(d.s, d.view);
     const st = el.querySelector('.estats');
     if (st) EnergyView.stats(st, d.today, d.s.battery !== null);
+  }
+  const bb = el.querySelector('.ebillbox');
+  if (bb && d) {
+    const h = billHtml(d.bill) || '<p class="muted">Jahresabrechnung ist im energie-Adapter nicht eingeschaltet (ab Version 0.10.0, Reiter „Jahresabrechnung“).</p>';
+    if (bb._h !== h) bb.innerHTML = bb._h = h;
   }
   // today's curve: new 5-minute values, so reload every 5 minutes at most
   const ch = el.querySelector('.echart');
@@ -3308,7 +3341,7 @@ function energySheet(sh, t) {
   if (!sh._ef) {
     sh.innerHTML = '<h3><span class="grow">' + esc(t.label || 'Energiefluss') + '</span><button type="button" class="iconbtn" data-close aria-label="Schließen">' + icon('close') + '</button></h3>' +
       '<div class="egrid"><div class="eflow"></div><div><div class="echead"><b data-stitle>Heute</b></div><div class="estats"></div><div class="echead"><b data-title>Tagesverlauf heute</b><span class="grow"></span>' +
-      '<button type="button" class="iconbtn" data-prev aria-label="Tag davor">‹</button><button type="button" class="iconbtn" data-next aria-label="Tag danach">›</button></div><div class="echart"></div></div></div>';
+      '<button type="button" class="iconbtn" data-prev aria-label="Tag davor">‹</button><button type="button" class="iconbtn" data-next aria-label="Tag danach">›</button></div><div class="echart"></div><div class="ebillbox"></div></div></div>';
     sh.querySelector('[data-close]').onclick = closeSheet;
     sh._ef = { flow: EnergyView.flow(sh.querySelector('.eflow')), date: null, dates: [], today: null };
     const load = async date => {
@@ -3354,6 +3387,10 @@ function energySheet(sh, t) {
     // live values only while "today" is shown
     if (!sh._ef.date) EnergyView.stats(sh.querySelector('.estats'), d.today, d.s.battery !== null);
   }
+  // billing year (only when switched on in energie)
+  const bb = sh.querySelector('.ebillbox');
+  const bh = d ? billHtml(d.bill, true) : '';
+  if (bb._h !== bh) bb.innerHTML = bb._h = bh;
 }
 
 // ---------------- charts (www/chartview.js, data from /api/history) ----------------

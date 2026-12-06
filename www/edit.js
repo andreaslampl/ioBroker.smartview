@@ -396,7 +396,7 @@ const TYPE_FIELDS = {
   ],
   energy: [
     ['instance', 'Energie-Instanz', 'energy'],
-    ['show', 'Anzeige', 'select:flow=nur Energiefluss;stats=Energiefluss und Tageswerte;today=nur Tageswerte (Heute);chart=nur Tagesverlauf (Kurve)', 'Für einzeln verschiebbare Teile mehrere Kacheln anlegen, z. B. eine mit Fluss, eine mit Tageswerten, eine mit Kurve. Antippen öffnet immer die große Ansicht.'],
+    ['show', 'Anzeige', 'select:flow=nur Energiefluss;stats=Energiefluss und Tageswerte;today=nur Tageswerte (Heute);chart=nur Tagesverlauf (Kurve);bill=nur Jahresabrechnung (Verbrauch gegen Prognose)', 'Für einzeln verschiebbare Teile mehrere Kacheln anlegen, z. B. eine mit Fluss, eine mit Tageswerten, eine mit Kurve. Die Jahresabrechnung braucht energie 0.10.0 mit eingeschaltetem Reiter „Jahresabrechnung“. Antippen öffnet immer die große Ansicht.'],
   ],
 };
 
