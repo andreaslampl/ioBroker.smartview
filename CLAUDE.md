@@ -866,6 +866,8 @@ switches/buttons on them.
   Same session: LattePanda speaker = HDMI 3 (set as default sink), USB sound card mic input works (finger test 0.99) but the
   owner's mic delivered silence (0.001) - mic / wiring suspected. Later the owner fixed the mic: speech RMS 0.012 at 1.0 (silence
   0.0004); `wpctl set-volume <source> 2.5` -> RMS 0.10, peak 0.73 -> MIC_VOL '2.5' (USB card has no boost control). Call test pending.
+  Field, confirmed: the LattePanda kiosk was moved to the colleague's ioBroker (conf SV_URL/SV_LOCAL/SV_KEY, own hosts line
+  removed, Chromium profile deleted, kiosk-setup.sh re-run) and works there.
 - 0.84.5: owner asked whether the Dreame map works via Tailscale - no: the live map is the web adapter's page (web.1:8443) in an iframe,
   funnel / relay only forward SmartView (and proxying the web adapter would expose its socket.io = every data point). app.js
   `robotMap()`: mapMode url + `SV.me.external` -> picture from `mapImage` (Dreame `<did>.map.maps.<n>.image`, needs canvas in the
