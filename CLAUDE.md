@@ -870,6 +870,8 @@ switches/buttons on them.
   funnel / relay only forward SmartView (and proxying the web adapter would expose its socket.io = every data point). app.js
   `robotMap()`: mapMode url + `SV.me.external` -> picture from `mapImage` (Dreame `<did>.map.maps.<n>.image`, needs canvas in the
   dreame adapter; mower `<did>.map.mapImage`) + hint, else hint only. Playwright (sv/dreame-away.js: home iframe, away img).
+  Field: owner set up Tailscale Funnel with FortiGate rules for the ioBroker host (wildcard FQDN *.tailscale.com TCP 443, UDP
+  3478 + 41641 to all; wildcard needs the host's DNS through the FortiGate) -> "Perfekt Funktioniert" (remote access via Tailscale).
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.
