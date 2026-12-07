@@ -903,6 +903,7 @@ switches/buttons on them.
   listened on <tailscale ip>:443 (Funnel --https=443), SmartView had no 443 at all - Linux refuses 0.0.0.0:443 while another
   socket listens on one address:443 (EADDRINUSE; before, SmartView had probably started first). main `listenAll()`: on
   EADDRINUSE every own LAN address (not 100.64/10) + 127.0.0.1 one by one, warn. Adapter test occupies 127.0.0.2:port.
+  Field, confirmed: https via the DuckDNS name works again with Funnel on 443 ("Läuft wieder Perfekt").
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.
