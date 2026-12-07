@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.87.0",
+    "version": "0.87.1",
     "news": {
+      "0.87.1": {
+        "en": "HTTPS port (e.g. 443) also used by Tailscale Serve/Funnel on the Tailscale address: SmartView now listens on the LAN addresses instead of failing",
+        "de": "HTTPS-Port (z. B. 443) auch von Tailscale Serve/Funnel auf der Tailscale-Adresse belegt: SmartView öffnet ihn jetzt auf den LAN-Adressen statt gar nicht"
+      },
       "0.87.0": {
         "en": "Option: tile labels above the tiles (all tiles in the settings, or per tile); weather / waste / appliances tiles no longer cut off on free pages",
         "de": "Option: Beschriftung über den Kacheln (alle in den Einstellungen oder pro Kachel); Wetter-, Müll- und Geräte-Kachel auf frei angeordneten Seiten nicht mehr abgeschnitten"

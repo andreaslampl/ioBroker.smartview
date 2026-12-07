@@ -899,6 +899,10 @@ switches/buttons on them.
   (margin-top --lo 22px, overflow visible + clip-path inset so content stays clipped), `sizeTile()` adds --lo per extra row.
   Found on the way: `.grid.free > .tile` fixed height also cut weather / waste / appliances (now excluded like windows).
   Playwright (scratchpad sv/lo-ui.js: normal, free, phone).
+- 0.87.1 field: https (DuckDNS name, port 443) showed the SW offline page on PC + touch PC, http 8098 fine. `ss`: tailscaled
+  listened on <tailscale ip>:443 (Funnel --https=443), SmartView had no 443 at all - Linux refuses 0.0.0.0:443 while another
+  socket listens on one address:443 (EADDRINUSE; before, SmartView had probably started first). main `listenAll()`: on
+  EADDRINUSE every own LAN address (not 100.64/10) + 127.0.0.1 one by one, warn. Adapter test occupies 127.0.0.2:port.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

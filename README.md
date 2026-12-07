@@ -468,6 +468,8 @@ einen **eigenen Server** mit dem Relay-Programm der VMS (`tools/remote/alvms-rel
 Authenticator-Code (dazu 10 Wiederherstellungs-Codes); Zwei-Faktor und Fernzugang lassen sich nur im Heimnetz ändern. Status,
 Adresse mit QR-Code und die Zeile für den Server: Menü → Fernzugang. Anleitung: `tools/remote/FERNZUGANG.md`. Zum **Sprechen** mit
 der Sprechanlage von unterwegs zusätzlich einen TURN-Server in livecam (0.10.0+) eintragen – steht ebenfalls dort.
+Läuft SmartView selbst mit HTTPS auf Port 443 und Tailscale Funnel ebenfalls auf 443, öffnet SmartView den Port nur auf den
+LAN-Adressen (Warnung im Log) – Tailscale behält seine eigene Adresse.
 
 ### Nicht stören (kein Klingelton)
 

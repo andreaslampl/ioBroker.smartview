@@ -2032,3 +2032,20 @@ test('adapter: weather tile - forecast per place from Open-Meteo, place search, 
     await api('layout', { method: 'PUT', body: JSON.stringify({ pages: [{ id: 'start', name: 'Start', tiles: [] }] }) });
     await until(() => Object.keys(adapter.weatherMem).length === 0);
 });
+
+test('HTTPS port held by another program on one address (Tailscale Funnel) -> SmartView takes the other addresses', async t => {
+    // tailscaled listens on <tailscale ip>:443 only; Linux then refuses 0.0.0.0:443 (EADDRINUSE)
+    const httpsPort = await freePort();
+    const other = net.createServer();
+    await new Promise((resolve, reject) => other.once('error', reject).listen(httpsPort, '127.0.0.2', resolve));
+    t.after(() => other.close());
+    const { adapter } = await startAdapter(t, { httpsPort });
+    assert.ok(adapter.urlList.https, 'https url kept');
+    const status = await new Promise((resolve, reject) => {
+        https.get({ host: '127.0.0.1', port: httpsPort, path: '/', rejectUnauthorized: false }, res => {
+            res.resume();
+            resolve(res.statusCode);
+        }).on('error', reject);
+    });
+    assert.ok(status < 500, `https answered ${status}`);
+});

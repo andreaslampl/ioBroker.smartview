@@ -61,6 +61,12 @@ function getBuffer(url) {
     });
 }
 
+/** Tailscale (CGNAT 100.64.0.0/10) */
+function isTailscale(a) {
+    const m = /^100\.(\d+)\./.exec(a);
+    return Boolean(m) && Number(m[1]) >= 64 && Number(m[1]) <= 127;
+}
+
 function localAddresses() {
     const list = [];
     for (const ifs of Object.values(os.networkInterfaces())) {
@@ -275,14 +281,14 @@ class SmartView extends utils.Adapter {
 
         let ok = false;
         try {
-            await this.server.listen(port, false);
+            await this.listenAll(port, false);
             ok = true;
         } catch (err) {
             this.log.error(`Cannot open port ${port}: ${err.message}. Choose another port in the settings.`);
         }
         if (certs) {
             try {
-                await this.server.listen(httpsPort, true);
+                await this.listenAll(httpsPort, true);
             } catch (err) {
                 this.log.error(`Cannot open HTTPS port ${httpsPort}: ${err.message}`);
                 this.urlList.https = '';
@@ -3124,6 +3130,36 @@ class SmartView extends utils.Adapter {
                 .filter(d => d && d.source !== this.namespace)
                 .map(d => ({ id: d.id, name: d.name, type: d.type, typeLabel: types[d.type] || d.type, tile: toTile(d) })),
         };
+    }
+
+    /**
+     * Opens the port on all addresses. If another program holds the same port on ONE address (tailscaled serves
+     * Tailscale Funnel / Serve on <tailscale ip>:443), Linux refuses 0.0.0.0 -> then every own LAN address + 127.0.0.1
+     * one by one (Tailscale's 100.64.0.0/10 addresses are left to it).
+     */
+    async listenAll(port, secure) {
+        try {
+            return await this.server.listen(port, secure);
+        } catch (err) {
+            if (err.code !== 'EADDRINUSE') {
+                throw err;
+            }
+            const hosts = localAddresses().filter(a => !isTailscale(a));
+            const done = [];
+            for (const host of [...hosts, '127.0.0.1']) {
+                try {
+                    await this.server.listen(port, secure, host);
+                    done.push(host);
+                } catch (e) {
+                    this.log.debug(`Port ${port} on ${host}: ${e.message}`);
+                }
+            }
+            if (!done.some(h => h !== '127.0.0.1')) {
+                throw err;
+            }
+            this.log.warn(`Port ${port} is used by another program on some address (Tailscale Serve/Funnel?) - SmartView listens on ${done.join(', ')} only`);
+            return done;
+        }
     }
 
     async onUnload(callback) {
