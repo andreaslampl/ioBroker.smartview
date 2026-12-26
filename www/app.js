@@ -1428,6 +1428,7 @@ function fdInfo(t) {
   const on = id => Boolean(id && truthy(val(id)));
   const f = { alarm: on(t.alarm), pre: on(t.preAlarm), fault: on(t.fault), off: on(t.disabled) };
   const own = t.state ? String(val(t.state) || '') : '';
+  if (!f.alarm && !f.pre && !f.off && own && !/^(ruhe|normal|ok)$/i.test(own.trim())) f.fault = true; // e.g. "Abnormal"
   f.text = f.alarm ? 'ALARM' : f.pre ? 'Voralarm' : f.fault ? 'Störung' : f.off ? 'abgeschaltet' : 'Ruhe';
   f.detail = own && own.toLowerCase() !== f.text.toLowerCase() ? own : '';
   f.known = Boolean(t.state || t.alarm);
@@ -1910,7 +1911,9 @@ function fireDetectors(t) {
     const alarm = Boolean(d.alarm && truthy(val(d.alarm)));
     const fault = Boolean(d.fault && truthy(val(d.fault)));
     const text = d.state ? String(val(d.state) || '') : '';
-    const stx = alarm ? '<span class="bad">' + esc(text || 'Alarm') + '</span>' : off ? '<span class="warnc">abgeschaltet</span>' : fault ? '<span class="warnc">' + esc(text || 'Störung') + '</span>' : '<span class="ok">' + esc(text || 'Ruhe') + '</span>';
+    // a text other than Ruhe/Normal without the fault flag (e.g. "Abnormal" = battery low) is not shown as fine
+    const odd = Boolean(text) && !/^(ruhe|normal|ok)$/i.test(text.trim());
+    const stx = alarm ? '<span class="bad">' + esc(text || 'Alarm') + '</span>' : off ? '<span class="warnc">abgeschaltet</span>' : fault || odd ? '<span class="warnc">' + esc(text || 'Störung') + '</span>' : '<span class="ok">' + esc(text || 'Ruhe') + '</span>';
     const m = fireModes(d);
     const v = off ? m.on : m.off;
     const btn = t.control && v !== undefined ? '<button type="button" data-a="fdet" data-v="' + i + '">' + (off ? 'Einschalten' : 'Abschalten') + '</button>' : '';

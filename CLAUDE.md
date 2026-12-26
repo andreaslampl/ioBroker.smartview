@@ -904,6 +904,9 @@ switches/buttons on them.
   socket listens on one address:443 (EADDRINUSE; before, SmartView had probably started first). main `listenAll()`: on
   EADDRINUSE every own LAN address (not 100.64/10) + 127.0.0.1 one by one, warn. Adapter test occupies 127.0.0.2:port.
   Field, confirmed: https via the DuckDNS name works again with Funnel on 443 ("Läuft wieder Perfekt").
+- 0.87.2 field: panel said "Batterie schwach", the fire sheet listed "Brand Wohnzimmer" as green "Abnormal" (BACnet life safety
+  state 16 without fault flag). `fireDetectors()` / `fdInfo()`: a state text other than Ruhe/Normal/OK counts as fault (orange);
+  fc20-cerberus-bacnet 0.4.1 also counts 16 as fault (summary.fault, tile Störung, notifyFault push).
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

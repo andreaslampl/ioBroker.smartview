@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.87.1",
+    "version": "0.87.2",
     "news": {
+      "0.87.2": {
+        "en": "Fire detectors: a state other than normal (e.g. 'Abnormal' = battery low) is shown orange as fault, not green",
+        "de": "Brandmelder: ein anderer Zustand als Ruhe (z. B. „Abnormal“ = Batterie schwach) wird orange als Störung gezeigt, nicht grün"
+      },
       "0.87.1": {
         "en": "HTTPS port (e.g. 443) also used by Tailscale Serve/Funnel on the Tailscale address: SmartView now listens on the LAN addresses instead of failing",
         "de": "HTTPS-Port (z. B. 443) auch von Tailscale Serve/Funnel auf der Tailscale-Adresse belegt: SmartView öffnet ihn jetzt auf den LAN-Adressen statt gar nicht"
