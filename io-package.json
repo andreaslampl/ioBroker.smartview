@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.87.2",
+    "version": "0.87.3",
     "news": {
+      "0.87.3": {
+        "en": "Fire detector list: long state texts no longer push the detector name out of the sheet",
+        "de": "Melderliste der Brandmeldeanlage: lange Zustandstexte schieben den Meldernamen nicht mehr aus dem Fenster"
+      },
       "0.87.2": {
         "en": "Fire detectors: a state other than normal (e.g. 'Abnormal' = battery low) is shown orange as fault, not green",
         "de": "Brandmelder: ein anderer Zustand als Ruhe (z. B. „Abnormal“ = Batterie schwach) wird orange als Störung gezeigt, nicht grün"

@@ -651,7 +651,10 @@ html[data-theme="light"] .wxi.k-night { color: #5a63b8; }
 .dethead { margin: 14px 0 4px; font-size: 14px; color: var(--muted); font-weight: 600; }
 .detlist { max-height: 42vh; overflow: auto; }
 .mrow.det { align-items: center; gap: 10px; }
-.mrow.det > span { flex: 1; }
+.mrow.det > span { flex: 1 1 0; min-width: 4em; }
+/* long state texts ("Abnormal (Wartung, z. B. Batterie)") are cut, the name stays visible (full text in title) */
+.mrow.det > b { flex: 0 1 auto; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.mrow.det > button { flex: none; }
 .mrow.det button { padding: 6px 10px; font-size: 13px; }
 .mrow.det.off > span { opacity: .7; }
 .warnc, .mrow b .warnc { color: var(--warn); }

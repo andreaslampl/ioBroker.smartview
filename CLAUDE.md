@@ -907,6 +907,9 @@ switches/buttons on them.
 - 0.87.2 field: panel said "Batterie schwach", the fire sheet listed "Brand Wohnzimmer" as green "Abnormal" (BACnet life safety
   state 16 without fault flag). `fireDetectors()` / `fdInfo()`: a state text other than Ruhe/Normal/OK counts as fault (orange);
   fc20-cerberus-bacnet 0.4.1 also counts 16 as fault (summary.fault, tile Störung, notifyFault push).
+- 0.87.3 field (sheet photo): "Abnormal (Wartung, z. B. Batterie)" pushed the detector name out of the row (horizontal scroll).
+  `fireDetectors()` drops a trailing "(…)" from texts over 12 chars (full text in the title), CSS `.mrow.det > b` ellipsis /
+  max-width 55 %, name min-width 4em, button flex none. Checked with a static page in Playwright.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

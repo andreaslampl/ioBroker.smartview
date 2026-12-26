@@ -1910,14 +1910,15 @@ function fireDetectors(t) {
     const off = Boolean(d.off && truthy(val(d.off)));
     const alarm = Boolean(d.alarm && truthy(val(d.alarm)));
     const fault = Boolean(d.fault && truthy(val(d.fault)));
-    const text = d.state ? String(val(d.state) || '') : '';
+    const full = d.state ? String(val(d.state) || '') : '';
+    const text = full.length > 12 ? full.replace(/\s*\(.*\)\s*$/, '') || full : full; // "Abnormal (Wartung, …)" -> "Abnormal"
     // a text other than Ruhe/Normal without the fault flag (e.g. "Abnormal" = battery low) is not shown as fine
     const odd = Boolean(text) && !/^(ruhe|normal|ok)$/i.test(text.trim());
     const stx = alarm ? '<span class="bad">' + esc(text || 'Alarm') + '</span>' : off ? '<span class="warnc">abgeschaltet</span>' : fault || odd ? '<span class="warnc">' + esc(text || 'Störung') + '</span>' : '<span class="ok">' + esc(text || 'Ruhe') + '</span>';
     const m = fireModes(d);
     const v = off ? m.on : m.off;
     const btn = t.control && v !== undefined ? '<button type="button" data-a="fdet" data-v="' + i + '">' + (off ? 'Einschalten' : 'Abschalten') + '</button>' : '';
-    return '<div class="mrow det' + (off ? ' off' : '') + '"><span>' + esc(d.label) + '</span><b>' + stx + '</b>' + btn + '</div>';
+    return '<div class="mrow det' + (off ? ' off' : '') + '"><span>' + esc(d.label) + '</span><b title="' + esc(full) + '">' + stx + '</b>' + btn + '</div>';
   });
   return '<h4 class="dethead">Melder</h4><div class="mrows sheetrows detlist">' + rows.join('') + '</div>';
 }
