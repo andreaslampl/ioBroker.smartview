@@ -1895,12 +1895,18 @@ class SmartView extends utils.Adapter {
         const { inst, nr, spc } = a;
         const folder = spc ? 'zones' : 'inputs';
         const states = await this.getForeignStatesAsync(`${inst}.${folder}.*.area`).catch(() => ({}));
+        // NOX 0.1.8+: inputs.N.noAlarm = input profile 1 "Kein Alarm" (info inputs) - not a detector for the list
+        const noAlarm = spc ? {} : await this.getForeignStatesAsync(`${inst}.inputs.*.noAlarm`).catch(() => ({}));
         const out = [];
         for (const [id, st] of Object.entries(states || {})) {
             if (!st || Number(st.val) !== Number(nr)) {
                 continue;
             }
             const base = id.replace(/\.area$/, '');
+            const na = (noAlarm || {})[`${base}.noAlarm`];
+            if (na && na.val === true) {
+                continue;
+            }
             const obj = await this.getForeignObjectAsync(base).catch(() => null);
             const name = obj && obj.common && obj.common.name;
             out.push({

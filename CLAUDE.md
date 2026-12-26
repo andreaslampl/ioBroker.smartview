@@ -910,6 +910,9 @@ switches/buttons on them.
 - 0.87.3 field (sheet photo): "Abnormal (Wartung, z. B. Batterie)" pushed the detector name out of the row (horizontal scroll).
   `fireDetectors()` drops a trailing "(…)" from texts over 12 chars (full text in the title), CSS `.mrow.det > b` ellipsis /
   max-width 55 %, name min-width 4em, button flex none. Checked with a static page in Playwright.
+- 0.87.4 field (sheet photo): info inputs "Mio 1 Keller offen" etc. (NOX profile 1 "Kein Alarm", not counted for ready) were
+  listed as red open detectors -> main `detectorsOf()` skips NOX inputs whose `<base>.noAlarm` (nox 0.1.8) is true; the list is
+  built on saving the layout, so the owner has to save once. Adapter test.
 - Ideas not done yet: none open in SmartView. Time switch "dunkel, frühestens ab" not needed (owner: already covered).
 - 0.43.1: wallbox tile with the ocpp adapter (owner's FoxESS-made wallbox): `OCPP_TEXT` / `wbStatusText()` translate the connector
   status for status/plugged.

@@ -1020,6 +1020,11 @@ test('adapter: alarm tile "Scharfschalten ohne PIN" - arming and detector on wit
         a.add('nox_alarmzentrale.0.inputs.1.area', { name: 'Bereich', type: 'number', role: 'value' }, 1);
         a.add('nox_alarmzentrale.0.inputs.1.open', { name: 'offen', type: 'boolean', role: 'sensor' }, false);
         a.add('nox_alarmzentrale.0.inputs.1.deactivated', { name: 'abgeschaltet', type: 'boolean', role: 'switch', write: true }, false);
+        a.add('nox_alarmzentrale.0.inputs.1.noAlarm', { name: 'kein Alarm', type: 'boolean', role: 'indicator' }, false);
+        // input profile 1 "Kein Alarm" (info input): not in the detector list
+        a.add('nox_alarmzentrale.0.inputs.2.area', { name: 'Bereich', type: 'number', role: 'value' }, 1);
+        a.add('nox_alarmzentrale.0.inputs.2.open', { name: 'offen', type: 'boolean', role: 'sensor' }, true);
+        a.add('nox_alarmzentrale.0.inputs.2.noAlarm', { name: 'kein Alarm', type: 'boolean', role: 'indicator' }, true);
     });
     adapter.log = { ...adapter.log, info() {}, warn() {} };
     const layout = { pages: [{ id: 'u', name: 'Übersicht', tiles: [
@@ -1028,6 +1033,7 @@ test('adapter: alarm tile "Scharfschalten ohne PIN" - arming and detector on wit
     ] }] };
     const saved = (await api('layout', { method: 'PUT', body: JSON.stringify(layout) })).body.pages[0].tiles[0];
     assert.equal(saved.pinArmFree, true);
+    assert.deepEqual(saved.detectors.map(d => d.open), ['nox_alarmzentrale.0.inputs.1.open']);
     const c = wsClient(`ws://127.0.0.1:${port}/ws`);
     t.after(() => c.ws.close());
     await c.open;

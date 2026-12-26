@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "smartview",
-    "version": "0.87.3",
+    "version": "0.87.4",
     "news": {
+      "0.87.4": {
+        "en": "Alarm tile: NOX inputs with profile 1 'Kein Alarm' (needs NOX adapter 0.1.8) are left out of the detector list",
+        "de": "Alarm-Kachel: NOX-Eingänge mit Profil 1 „Kein Alarm“ (braucht NOX-Adapter 0.1.8) erscheinen nicht mehr in der Melderliste"
+      },
       "0.87.3": {
         "en": "Fire detector list: long state texts no longer push the detector name out of the sheet",
         "de": "Melderliste der Brandmeldeanlage: lange Zustandstexte schieben den Meldernamen nicht mehr aus dem Fenster"
